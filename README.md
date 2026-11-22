@@ -16,10 +16,10 @@ Questo file è il riferimento per chi deve fare modifiche: com'è fatta l'app, l
 
 | Schermata | Contenuto |
 |---|---|
-| **Home** | Spese, entrate e risparmio del mese con grafico degli ultimi 6 mesi, spese ricorrenti da confermare, budget, mese scorso rispetto alla media, ultimi movimenti |
+| **Home** | Spese, entrate e risparmio del mese con grafico degli ultimi 6 mesi, spese ricorrenti da confermare, budget, ultimi movimenti (solo il mese corrente) |
 | **+** | Inserimento veloce: uscita/entrata, importo in € o £ (cambio BCE modificabile), categoria, sottocategoria, descrizione, data |
 | **Movimenti** | Ricerca per testo, filtri (categoria, date, importo), totale del risultato; tocca un movimento per modificarlo o eliminarlo |
-| **Analisi** | Mese / Anno / Periodo: spese per categoria e sottocategoria, andamento mensile, anno contro anno precedente, entrate per voce |
+| **Analisi** | Mese / Anno / Periodo: spese per categoria e sottocategoria con la media (nel mese: media dei 6 mesi prima; in anno/periodo: media al mese), andamento mensile, anno contro anno precedente, entrate per voce |
 | **Altro → Patrimonio** | Fotografia mensile dei saldi per conto, storico e grafico |
 | **Altro → Magic** | Bilancio netto (vendite − acquisti) del mese, dell'anno e da sempre, grafico cumulato |
 | **Altro → Spese straordinarie** | Totale per anno ed elenco |

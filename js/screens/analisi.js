@@ -1,6 +1,6 @@
 import { route, esc, chart, css, euroTick, thisMonth, today, monthName, shortMonth, pct, $ } from '../ui.js';
 import { all, config } from '../db.js';
-import { inRange, totals, savingsRate, byCategory, monthlySeries, extraCats, addMonths } from '../stats.js';
+import { inRange, totals, savingsRate, byCategory, monthlySeries, extraCats, addMonths, monthsBetween, categoryAverages } from '../stats.js';
 import { formatEuro } from '../money.js';
 import { icon } from './common.js';
 
@@ -29,6 +29,18 @@ route('analisi', el => {
   const y = (p.mode === 'year' ? p.year : endM.slice(0, 4)), py = String(y - 1);
   const yNow = monthlySeries(tx, `${y}-01`, `${y}-12`), yPrev = monthlySeries(tx, `${py}-01`, `${py}-12`);
   const max = outCats[0]?.cents || 1;
+  // Medie: nel mese, media dei 6 mesi precedenti (straordinarie escluse); in anno/periodo, media per mese trascorso.
+  const now = today(), nMonths = p.mode === 'month' ? 1 : monthsBetween(from.slice(0, 7), (to < now ? to : now).slice(0, 7)).length || 1;
+  const avg6 = p.mode === 'month' ? categoryAverages(tx, p.month, extra) : null;
+  if (avg6) for (const cat of Object.keys(avg6)) if (!outCats.some(c => c.cat === cat)) outCats.push({ cat, cents: 0, subs: [] });
+  const avgLine = c => {
+    if (!avg6) return `media ${formatEuro(Math.round(c.cents / nMonths))} al mese`;
+    const a = avg6[c.cat];
+    if (a == null) return extra.has(c.cat) ? 'esclusa dalle medie' : 'nessuna media';
+    const d = c.cents - a;
+    return `media ${formatEuro(a)} · <span class="${d > 0 ? 'out' : 'in'}">${d > 0 ? '▲' : '▼'} ${formatEuro(Math.abs(d))}</span>`;
+  };
+  const avgTotal = avg6 ? Object.values(avg6).reduce((a, b) => a + b, 0) : Math.round(t.out / nMonths);
 
   el.innerHTML = `
     <h1>Analisi</h1>
@@ -42,12 +54,13 @@ route('analisi', el => {
       <div><span class="muted">Entrate</span><b>${formatEuro(t.in)}</b></div>
       <div><span class="muted">Risparmio</span><b class="${t.net >= 0 ? 'in' : 'out'}">${formatEuro(t.net)}</b></div>
       <div><span class="muted">Tasso di risparmio</span><b>${pct(savingsRate(t))}</b></div>
+      <div><span class="muted">${avg6 ? 'Spesa media (6 mesi prima)' : `Spesa media al mese (${nMonths} mesi)`}</span><b>${formatEuro(avgTotal)}</b></div>
     </div>
     ${extraOut ? `<p class="muted">Di cui spese straordinarie: <b>${formatEuro(extraOut)}</b> · senza: ${formatEuro(t.out - extraOut)}</p>` : ''}
-    <div class="card" style="margin-top:12px"><h2>Spese per categoria · ${esc(label)}</h2>
+    <div class="card" style="margin-top:12px"><h2>Spese per categoria · ${esc(label)}</h2>${avg6 ? '<p class="muted" style="margin:-4px 0 4px">Confronto con la media dei 6 mesi precedenti</p>' : ''}
       ${outCats.length ? `<div class="list">${outCats.map(c => `<details><summary class="row">
           <span class="ico">${icon(c.cat)}</span><span class="grow">${esc(c.cat)}${extra.has(c.cat) ? ' <span class="tag extra">straordinaria</span>' : ''}
-          <div class="bar"><i style="width:${(c.cents / max) * 100}%"></i></div></span>
+          <div class="bar"><i style="width:${(c.cents / max) * 100}%"></i></div><div class="muted">${avgLine(c)}</div></span>
           <span style="text-align:right"><b>${formatEuro(c.cents)}</b><div class="muted">${pct(c.cents / t.out)}</div></span></summary>
           <table>${c.subs.map(s => `<tr><td>${esc(s.sub || '—')}</td><td>${formatEuro(s.cents)}</td><td class="muted">${pct(s.cents / c.cents)}</td></tr>`).join('')}</table></details>`).join('')}</div>`
         : '<p class="muted">Nessuna spesa nel periodo.</p>'}
