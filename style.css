@@ -1,15 +1,10 @@
 /* Stile tipo app di trading: chiaro, blu scuro, numeri grandi, verde/rosso solo per i segni. */
 :root {
-  --bg: #f2f4f7; --card: #fff; --text: #0f1b2d; --muted: #66758a; --line: #e6eaf0;
+  --bg: #ffffff; --card: #fff; --text: #0f1b2d; --muted: #66758a; --line: #e6eaf0;
   --primary: #0b2a4a; --primary-soft: #e8eef6; --link: #1e5fbf;
   --in: #0a8f4c; --out: #d0362b; --warn: #d99a00; --over: #d0362b;
   --s1: #2a78d6; --s2: #eb6834;
-  --radius: 12px; color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0b131d; --card: #121d2a; --text: #e9eef5; --muted: #8b9bb0; --line: #1f2c3b;
-    --primary: #5aa2ff; --primary-soft: #1a2a3d; --link: #7ab4ff; --in: #34c77b; --out: #ff6b5e; --over: #ff6b5e;
-    --s1: #3987e5; --s2: #d95926; }
+  --radius: 12px; color-scheme: light;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "SF Pro Text", Roboto, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
@@ -19,7 +14,7 @@ h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; margin: 8px 4p
 h2 { font-size: .95rem; font-weight: 600; margin: 0 0 8px; color: var(--text); }
 a { color: var(--link); text-decoration: none; }
 
-.card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; }
 .hero { padding: 18px 16px 10px; }
 .hero .label { color: var(--muted); font-size: .85rem; }
 .big { font-size: 2.1rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin: 2px 0; }
@@ -33,7 +28,7 @@ a { color: var(--link); text-decoration: none; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Righe chiave-valore, come il riepilogo di un portafoglio */
-.kpis { background: var(--card); border-radius: var(--radius); padding: 4px 16px; margin-bottom: 10px; }
+.kpis { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px; margin-bottom: 10px; }
 .kpis > div { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .kpis > div:last-child { border-bottom: 0; }
 .kpis .muted { font-size: .92rem; }
@@ -59,7 +54,6 @@ label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 1
 label > input, label > select { margin-top: 4px; color: var(--text); font-size: 1rem; }
 button { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--card); color: var(--primary); font-weight: 600; cursor: pointer; }
 button.primary { background: var(--primary); border-color: var(--primary); color: #fff; width: 100%; padding: 15px; font-size: 1rem; border-radius: 12px; }
-@media (prefers-color-scheme: dark) { button.primary { color: #0b131d; } }
 button.danger { background: transparent; border-color: transparent; color: var(--over); }
 button:disabled { opacity: .4; }
 
@@ -76,7 +70,6 @@ button:disabled { opacity: .4; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { font-weight: 500; padding: 8px 12px; border-radius: 99px; color: var(--text); }
 .chips button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
-@media (prefers-color-scheme: dark) { .chips button.on { color: #0b131d; } }
 
 nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; align-items: center;
   background: var(--card); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 5; }
@@ -90,7 +83,7 @@ nav a.plus svg { stroke-width: 2.4; }
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--primary); color: #fff;
   padding: 10px 18px; border-radius: 10px; z-index: 20; font-size: .9rem; font-weight: 500; white-space: nowrap; }
 .sheet { position: fixed; inset: 0; background: rgba(5,15,30,.45); z-index: 10; display: flex; align-items: flex-end; }
-.sheet-body { background: var(--bg); width: 100%; max-height: 90vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+.sheet-body { background: var(--card); width: 100%; max-height: 90vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
 .login { max-width: 380px; margin: 16vh auto 0; padding: 24px 20px; }
 .login h1 { margin: 0 0 18px; }
 .err { color: var(--over); }

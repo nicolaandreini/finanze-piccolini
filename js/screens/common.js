@@ -2,7 +2,7 @@
 import { catOf } from '../db.js';
 import { formatEuro } from '../money.js';
 import { esc, dateIt, chart, css, euroTick, shortMonth, monthName } from '../ui.js';
-import { addMonths } from '../stats.js';
+import { addMonths, monthsBetween } from '../stats.js';
 
 // Monogramma della categoria (es. "Vi" per Vitto), come i loghi nelle app di trading.
 // Prima lettera + prima consonante successiva: Vitto "Vt", Viaggi "Vg" (mai uguali tra loro).
@@ -57,8 +57,7 @@ export function wealthHero(el, series, onPeriod) {
     <div class="chart-box hero-chart"><canvas></canvas></div>
     <div class="pills">${PERIODS.map(([l]) => `<button data-p="${l}" class="${l === period ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   // Tutti i mesi sull'asse: i mesi senza fotografia restano un tratto dritto.
-  const months = [];
-  for (let m = shown[0].month; m <= last.month; m = addMonths(m, 1)) months.push(m);
+  const months = monthsBetween(shown[0].month, last.month);
   const byM = Object.fromEntries(series.map(s => [s.month, s.total / 100]));
   const canvas = el.querySelector('canvas'), color = css('--primary');
   const g = canvas.getContext('2d').createLinearGradient(0, 0, 0, 170);

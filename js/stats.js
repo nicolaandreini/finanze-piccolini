@@ -34,11 +34,16 @@ export function byCategory(txs, type) {
   }));
 }
 
-export function monthlySeries(txs, from, to) {
+const monthIndex = m => Number(m.slice(0, -3)) * 12 + Number(m.slice(-2));
+
+// Tutti i mesi da `from` a `to` inclusi. Confronto numerico: come testo "10000-01" < "9999-12".
+export function monthsBetween(from, to) {
   const out = [];
-  for (let m = from; m <= to; m = addMonths(m, 1)) out.push({ month: m, ...totals(inMonth(txs, m)) });
+  for (let i = 0, n = monthIndex(to) - monthIndex(from); i <= n; i++) out.push(addMonths(from, i));
   return out;
 }
+
+export const monthlySeries = (txs, from, to) => monthsBetween(from, to).map(m => ({ month: m, ...totals(inMonth(txs, m)) }));
 
 export const extraCats = cats => new Set(cats.filter(c => c.extraordinary).map(c => c.name));
 

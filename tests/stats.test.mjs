@@ -57,6 +57,10 @@ test('monthlySeries include i mesi vuoti', () => {
   assert.deepEqual(r[2], { month: '2026-11', in: 0, out: 0, net: 0 });
 });
 
+test('monthlySeries termina anche a cavallo dell\'anno 9999', () => {
+  assert.equal(S.monthlySeries([], '9999-11', '9999-12').length, 2);
+});
+
 test('categoryAverages: 6 mesi, straordinarie escluse', () => {
   assert.equal(S.categoryAverages(txs, '2026-10', extra).Vitto, 10000);
   assert.equal('Straordinarie' in S.categoryAverages(txs, '2026-11', extra), false);

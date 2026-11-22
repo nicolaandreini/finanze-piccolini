@@ -1,4 +1,4 @@
-import { route, esc, chart, css, euroTick, thisMonth, monthName, shortMonth, pct, $ } from '../ui.js';
+import { route, esc, chart, css, euroTick, thisMonth, today, monthName, shortMonth, pct, $ } from '../ui.js';
 import { all, config } from '../db.js';
 import { inRange, totals, savingsRate, byCategory, monthlySeries, extraCats, addMonths } from '../stats.js';
 import { formatEuro } from '../money.js';
@@ -10,7 +10,9 @@ const eur = c => c / 100;
 function range() {
   if (p.mode === 'month') return [p.month + '-01', p.month + '-31', `${monthName(p.month)}`];
   if (p.mode === 'year') return [p.year + '-01-01', p.year + '-12-31', p.year];
-  return [p.from || '0000-01-01', p.to || '9999-12-31', 'periodo scelto'];
+  // Senza date: dal primo movimento a oggi (mai date sentinella come 9999).
+  const first = all('tx').reduce((a, t) => (t.date < a ? t.date : a), today());
+  return [p.from || first, p.to || today(), 'periodo scelto'];
 }
 
 route('analisi', el => {
@@ -22,8 +24,8 @@ route('analisi', el => {
   const extraOut = sel.filter(x => x.type === 'out' && extra.has(x.cat)).reduce((a, x) => a + x.cents, 0);
   const outCats = byCategory(sel, 'out'), inCats = byCategory(sel, 'in');
   const endM = p.mode === 'month' ? p.month : p.mode === 'year' ? `${p.year}-12` : to.slice(0, 7);
-  const startM = p.mode === 'year' ? `${p.year}-01` : p.mode === 'custom' && p.from ? from.slice(0, 7) : addMonths(endM, -11);
-  const series = monthlySeries(tx, startM, endM < '9999' ? endM : thisMonth());
+  const startM = p.mode === 'year' ? `${p.year}-01` : p.mode === 'custom' ? from.slice(0, 7) : addMonths(endM, -11);
+  const series = monthlySeries(tx, startM, endM);
   const y = (p.mode === 'year' ? p.year : endM.slice(0, 4)), py = String(y - 1);
   const yNow = monthlySeries(tx, `${y}-01`, `${y}-12`), yPrev = monthlySeries(tx, `${py}-01`, `${py}-12`);
   const max = outCats[0]?.cents || 1;
@@ -34,7 +36,7 @@ route('analisi', el => {
     <div class="card" style="margin-top:10px">${
       p.mode === 'month' ? `<input type="month" name="month" value="${p.month}">`
       : p.mode === 'year' ? `<select name="year">${years.map(v => `<option ${v === p.year ? 'selected' : ''}>${v}</option>`).join('')}</select>`
-      : `<div class="row"><label class="grow">Dal<input type="date" name="from" value="${p.from}"></label><label class="grow">Al<input type="date" name="to" value="${p.to}"></label></div>`}</div>
+      : `<div class="row"><label class="grow">Dal<input type="date" name="from" value="${from}"></label><label class="grow">Al<input type="date" name="to" value="${to}"></label></div>`}</div>
     <div class="kpis">
       <div><span class="muted">Spese</span><b>${formatEuro(t.out)}</b></div>
       <div><span class="muted">Entrate</span><b>${formatEuro(t.in)}</b></div>
