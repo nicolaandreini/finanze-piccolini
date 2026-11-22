@@ -16,7 +16,7 @@ Questo file è il riferimento per chi deve fare modifiche: com'è fatta l'app, l
 
 | Schermata | Contenuto |
 |---|---|
-| **Home** | Patrimonio con grafico (6M/1A/2A/MAX), riepilogo del mese, spese ricorrenti da confermare, budget, mese scorso rispetto alla media, ultimi movimenti |
+| **Home** | Spese, entrate e risparmio del mese con grafico degli ultimi 6 mesi, spese ricorrenti da confermare, budget, mese scorso rispetto alla media, ultimi movimenti |
 | **+** | Inserimento veloce: uscita/entrata, importo in € o £ (cambio BCE modificabile), categoria, sottocategoria, descrizione, data |
 | **Movimenti** | Ricerca per testo, filtri (categoria, date, importo), totale del risultato; tocca un movimento per modificarlo o eliminarlo |
 | **Analisi** | Mese / Anno / Periodo: spese per categoria e sottocategoria, andamento mensile, anno contro anno precedente, entrate per voce |

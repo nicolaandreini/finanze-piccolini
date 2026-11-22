@@ -1,8 +1,8 @@
-import { route, esc, thisMonth, monthName, today, pct, sheet, toast, $ } from '../ui.js';
+import { route, esc, thisMonth, monthName, shortMonth, today, pct, sheet, toast, chart, css, euroTick, $ } from '../ui.js';
 import { all, put, config } from '../db.js';
-import { totals, savingsRate, budgetStatus, deviations, dueRecurring, extraCats, addMonths, search, inRange, wealthSeries } from '../stats.js';
+import { totals, savingsRate, budgetStatus, deviations, dueRecurring, extraCats, addMonths, search, inRange, monthlySeries } from '../stats.js';
 import { formatEuro, parseAmount } from '../money.js';
-import { txItem, icon, signed, wealthHero } from './common.js';
+import { txItem, icon, signed } from './common.js';
 
 export function confirmRecurring(r) {
   const s = sheet(`<h1>${esc(r.desc)}</h1><p class="muted">${esc(r.cat)}${r.sub ? ' › ' + esc(r.sub) : ''}</p>
@@ -25,13 +25,16 @@ route('home', el => {
   const prev = addMonths(m, -1), devs = deviations(tx, prev, extra).slice(0, 5);
 
   el.innerHTML = `
-    <div class="card hero" data-hero></div>
-    <div class="section-title"><h2>${monthName(m)}</h2><a href="#riepilogo">Riepilogo ›</a></div>
-    <div class="kpis">
-      <div><span class="muted">Spese</span><b>${formatEuro(t.out)}</b></div>
-      <div><span class="muted">Entrate</span><b>${formatEuro(t.in)}</b></div>
-      <div><span class="muted">Risparmio</span><b class="${t.net >= 0 ? 'in' : 'out'}">${signed(t.net)}</b></div>
-      <div><span class="muted">Tasso di risparmio</span><b>${pct(savingsRate(t))}</b></div>
+    <div class="card hero">
+      <div class="row between"><span class="label">Spese di ${monthName(m)}</span><a href="#riepilogo">Riepilogo ›</a></div>
+      <div class="big">${formatEuro(t.out)}</div>
+      <div class="hero-split">
+        <div><span class="label">Entrate</span><b>${formatEuro(t.in)}</b></div>
+        <div><span class="label">Risparmio</span><b class="${t.net >= 0 ? 'in' : 'out'}">${signed(t.net)}</b>
+          <span class="muted">${savingsRate(t) == null ? '' : pct(savingsRate(t)) + ' delle entrate'}</span></div>
+      </div>
+      <div class="chart-box hero-chart"><canvas id="c-home"></canvas></div>
+      <p class="muted" style="margin:4px 0 0">Ultimi 6 mesi</p>
     </div>
     ${due.length ? `<div class="section-title"><h2>Da confermare</h2></div><div class="card list">${due.map(r => `
       <div class="row"><span class="ico">${icon(r.cat)}</span><span class="grow ellipsis">${esc(r.desc)}<div class="muted">giorno ${r.day} · ${formatEuro(r.cents)}</div></span>
@@ -51,9 +54,14 @@ route('home', el => {
     <div class="section-title"><h2>Ultimi movimenti</h2><a href="#list">Tutti ›</a></div>
     <div class="card list">${search(tx, {}).slice(0, 5).map(x => txItem(x, { date: true })).join('') || '<p class="muted">Ancora nessun movimento: tocca + per iniziare.</p>'}</div>`;
 
-  const hero = $('[data-hero]', el), series = wealthSeries(all('snapshots'));
-  const drawHero = () => wealthHero(hero, series, drawHero);
-  drawHero();
+  const six = monthlySeries(tx, addMonths(m, -5), m);
+  chart($('#c-home', el), {
+    data: { labels: six.map(s => shortMonth(s.month)), datasets: [
+      { type: 'bar', label: 'Entrate', data: six.map(s => s.in / 100), backgroundColor: css('--s1') },
+      { type: 'bar', label: 'Spese', data: six.map(s => s.out / 100), backgroundColor: css('--s2') }] },
+    options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10 } } }, interaction: { mode: 'index', intersect: false },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: euroTick, maxTicksLimit: 4 } } } },
+  });
   el.addEventListener('click', e => {
     const id = e.target.dataset.rec;
     if (id) confirmRecurring(due.find(r => r.id === id));
