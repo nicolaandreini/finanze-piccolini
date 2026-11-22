@@ -36,8 +36,19 @@ export function refresh() {
   });
 }
 
+export const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+export const euroTick = v => `${Math.round(v).toLocaleString('it-IT')} €`;
+
 export function chart(canvas, config) {
-  globalThis.Chart.getChart(canvas)?.destroy();
+  const C = globalThis.Chart;
+  if (!C) return null; // libreria non ancora caricata (prima apertura offline)
+  Object.assign(C.defaults, { color: css('--muted'), borderColor: css('--line'), maintainAspectRatio: false });
+  C.defaults.font.family = 'system-ui, -apple-system, sans-serif';
+  C.defaults.plugins.tooltip.callbacks.label = c => ` ${c.dataset.label ? c.dataset.label + ': ' : ''}${euroTick(c.parsed.y)}`;
+  Object.assign(C.defaults.elements.bar, { borderRadius: 4, maxBarThickness: 22, borderSkipped: 'start' });
+  Object.assign(C.defaults.elements.line, { borderWidth: 2, tension: 0.25 });
+  Object.assign(C.defaults.elements.point, { radius: 0, hoverRadius: 5, hitRadius: 12 });
+  C.getChart(canvas)?.destroy();
   return new globalThis.Chart(canvas, config);
 }
 

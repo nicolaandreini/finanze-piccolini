@@ -3,6 +3,7 @@ import { route, render, refresh, toast, $ } from './ui.js';
 import './screens/home.js';
 import './screens/add.js';
 import './screens/list.js';
+import './screens/analisi.js';
 
 route('altro', el => {
   const links = [
