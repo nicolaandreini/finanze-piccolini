@@ -9,6 +9,8 @@ import './screens/magic.js';
 import './screens/straordinarie.js';
 import './screens/riepilogo.js';
 import './screens/obiettivi.js';
+import './screens/ricorrenti.js';
+import './screens/impostazioni.js';
 
 route('altro', el => {
   const links = [
