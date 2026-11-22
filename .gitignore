@@ -1,0 +1,9 @@
+# Dati personali: MAI su GitHub (repo pubblico)
+*.ods
+*:Zone.Identifier
+import.json
+demo-data.json
+tools/import_overrides.json
+# strumenti
+node_modules/
+.superpowers/
