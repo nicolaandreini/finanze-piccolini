@@ -12,7 +12,7 @@ route('list', el => {
   el.innerHTML = `
     <h1>Movimenti</h1>
     <div class="card">
-      <input name="text" type="search" placeholder="🔍 Cerca (es. sushi, benzina…)" value="${esc(filt.text)}">
+      <input name="text" type="search" placeholder="Cerca (es. sushi, benzina…)" value="${esc(filt.text)}">
       <details style="margin-top:8px" ${filt.cat || filt.from || filt.to || filt.min || filt.max ? 'open' : ''}><summary class="muted">Filtri</summary>
         <label style="margin-top:8px">Categoria<select name="cat"><option value="">Tutte</option>${cats.map(c => `<option ${c.name === filt.cat ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
         <div class="row"><label class="grow">Dal<input name="from" type="date" value="${filt.from}"></label><label class="grow">Al<input name="to" type="date" value="${filt.to}"></label></div>

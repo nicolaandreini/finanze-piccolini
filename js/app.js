@@ -13,13 +13,13 @@ import './screens/ricorrenti.js';
 import './screens/impostazioni.js';
 
 route('altro', el => {
-  const links = [
-    ['patrimonio', '🏦', 'Patrimonio'], ['magic', '🃏', 'Magic'], ['straordinarie', '⚠️', 'Spese straordinarie'],
-    ['riepilogo', '🗓️', 'Riepilogo del mese'], ['obiettivi', '🎯', 'Obiettivi di risparmio'],
-    ['ricorrenti', '🔁', 'Spese ricorrenti'], ['impostazioni', '⚙️', 'Impostazioni'],
+  const groups = [
+    [['patrimonio', 'Patrimonio', 'Saldi dei conti e andamento'], ['magic', 'Magic', 'Bilancio netto acquisti e vendite'],
+      ['straordinarie', 'Spese straordinarie', 'Visti, trasloco, matrimonio…'], ['riepilogo', 'Riepilogo del mese', 'Com’è andato il mese']],
+    [['obiettivi', 'Obiettivi di risparmio', ''], ['ricorrenti', 'Spese ricorrenti', ''], ['impostazioni', 'Impostazioni', 'Categorie, budget, conti, backup']],
   ];
-  el.innerHTML = `<h1>Altro</h1><div class="card list">${links.map(([h, i, t]) =>
-    `<a class="item" href="#${h}"><span class="ico">${i}</span><span class="grow">${t}</span><span class="muted">›</span></a>`).join('')}</div>`;
+  el.innerHTML = `<h1>Altro</h1>${groups.map(g => `<div class="card list">${g.map(([h, t, d]) =>
+    `<a class="item" href="#${h}"><span class="grow">${t}${d ? `<div class="muted">${d}</div>` : ''}</span><span class="muted">›</span></a>`).join('')}</div>`).join('')}`;
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

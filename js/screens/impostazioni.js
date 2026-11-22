@@ -3,6 +3,7 @@ import { all, put, putMany, config, state, logout, demo } from '../db.js';
 import { toBackup, validateBackup, exportXlsx, download } from '../backup.js';
 import { COLLECTIONS } from '../store.js';
 import { formatEuro, parseAmount } from '../money.js';
+import { icon } from './common.js';
 
 const saveConfig = patch => put('config', { ...config(), ...patch });
 const fmtNum = c => (c ? (c / 100).toFixed(2).replace('.', ',') : '');
@@ -12,7 +13,7 @@ function editCategory(idx) {
   const cats = structuredClone(config().categories), isNew = idx == null;
   const c = isNew ? { name: '', icon: '🏷️', type: 'out', subs: [] } : cats[idx];
   const s = sheet(`<h1>${isNew ? 'Nuova categoria' : 'Modifica categoria'}</h1>
-    <div class="row"><label style="width:80px">Icona<input name="icon" value="${esc(c.icon)}"></label><label class="grow">Nome<input name="name" value="${esc(c.name)}"></label></div>
+    <label>Nome<input name="name" value="${esc(c.name)}"></label>
     <label>Tipo<select name="type">${[['out', 'Uscite'], ['in', 'Entrate'], ['both', 'Entrambe']].map(([v, l]) => `<option value="${v}" ${c.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label class="row"><input name="extra" type="checkbox" style="width:auto" ${c.extraordinary ? 'checked' : ''}> Straordinaria (esclusa da medie e budget)</label>
     <h2>Sottocategorie</h2><p class="muted">Svuota un campo per toglierla (i movimenti passati restano).</p>
@@ -29,7 +30,7 @@ function editCategory(idx) {
       if (v && !subs.includes(v)) subs.push(v);
       if (old && v && v !== old) renamed[old] = v;
     }
-    const next = { ...c, name, icon: $('[name=icon]', s.el).value.trim() || '🏷️', type: $('[name=type]', s.el).value, subs };
+    const next = { ...c, name, type: $('[name=type]', s.el).value, subs };
     if ($('[name=extra]', s.el).checked) next.extraordinary = true; else delete next.extraordinary;
     if (isNew) cats.push(next); else cats[idx] = next;
     const oldName = c.name, budgets = { ...config().budgets };
@@ -75,19 +76,19 @@ route('impostazioni', el => {
   const cfg = config(), cats = cfg.categories;
   const accounts = all('accounts').sort((a, b) => a.order - b.order);
   el.innerHTML = `
-    <h1>⚙️ Impostazioni</h1>
+    <h1>Impostazioni</h1>
     <div class="card"><div class="row between"><h2>Categorie</h2><button data-newcat>+ Nuova</button></div>
-      <div class="list">${cats.map((c, i) => `<div class="row"><span class="ico">${c.icon}</span>
+      <div class="list">${cats.map((c, i) => `<div class="row"><span class="ico">${icon(c.name)}</span>
         <a class="grow" data-cat="${i}">${esc(c.name)}${c.extraordinary ? ' <span class="tag extra">straordinaria</span>' : ''}<div class="muted ellipsis">${c.subs.map(esc).join(', ') || '—'}</div></a>
         ${i ? `<button data-up="${i}" aria-label="Sposta su">↑</button>` : ''}</div>`).join('')}</div></div>
     <div class="card"><h2>Budget mensili</h2><p class="muted">Lascia vuoto per non avere un budget.</p>
-      ${cats.filter(c => c.type !== 'in' && !c.extraordinary).map(c => `<label>${c.icon} ${esc(c.name)}<input inputmode="decimal" data-budget="${esc(c.name)}" value="${fmtNum(cfg.budgets?.[c.name])}" placeholder="nessuno"></label>`).join('')}</div>
+      ${cats.filter(c => c.type !== 'in' && !c.extraordinary).map(c => `<label>${esc(c.name)}<input inputmode="decimal" data-budget="${esc(c.name)}" value="${fmtNum(cfg.budgets?.[c.name])}" placeholder="nessuno"></label>`).join('')}</div>
     <div class="card"><div class="row between"><h2>Conti del patrimonio</h2><button data-newacc>+ Nuovo</button></div>
       <div class="list">${accounts.map(a => `<a class="item" data-acc="${esc(a.id)}"><span class="grow">${esc(a.name)}</span>${a.active ? '' : '<span class="tag">archiviato</span>'}</a>`).join('')}</div></div>
     <div class="card"><h2>Dati</h2>
-      <button data-xlsx style="width:100%;margin-bottom:8px">📊 Esporta in Excel</button>
-      <button data-json style="width:100%;margin-bottom:8px">💾 Scarica backup completo</button>
-      <label style="margin:0"><span class="muted">♻️ Ripristina da backup (.json)</span><input type="file" accept=".json,application/json" data-restore></label></div>
+      <button data-xlsx style="width:100%;margin-bottom:8px">Esporta in Excel</button>
+      <button data-json style="width:100%;margin-bottom:8px">Scarica backup completo</button>
+      <label style="margin:0"><span class="muted">Ripristina da backup (.json)</span><input type="file" accept=".json,application/json" data-restore></label></div>
     <div class="card"><button class="danger" data-logout style="width:100%">Esci${demo ? ' (demo)' : ''}</button></div>`;
 
   el.addEventListener('click', e => {

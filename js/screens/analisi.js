@@ -36,9 +36,9 @@ route('analisi', el => {
       : p.mode === 'year' ? `<select name="year">${years.map(v => `<option ${v === p.year ? 'selected' : ''}>${v}</option>`).join('')}</select>`
       : `<div class="row"><label class="grow">Dal<input type="date" name="from" value="${p.from}"></label><label class="grow">Al<input type="date" name="to" value="${p.to}"></label></div>`}</div>
     <div class="kpis">
-      <div><span class="muted">Spese</span><b class="out">${formatEuro(t.out)}</b></div>
-      <div><span class="muted">Entrate</span><b class="in">${formatEuro(t.in)}</b></div>
-      <div><span class="muted">Risparmio</span><b>${formatEuro(t.net)}</b></div>
+      <div><span class="muted">Spese</span><b>${formatEuro(t.out)}</b></div>
+      <div><span class="muted">Entrate</span><b>${formatEuro(t.in)}</b></div>
+      <div><span class="muted">Risparmio</span><b class="${t.net >= 0 ? 'in' : 'out'}">${formatEuro(t.net)}</b></div>
       <div><span class="muted">Tasso di risparmio</span><b>${pct(savingsRate(t))}</b></div>
     </div>
     ${extraOut ? `<p class="muted">Di cui spese straordinarie: <b>${formatEuro(extraOut)}</b> · senza: ${formatEuro(t.out - extraOut)}</p>` : ''}

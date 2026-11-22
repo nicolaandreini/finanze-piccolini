@@ -8,7 +8,7 @@ route('straordinarie', el => {
   const extra = extraCats(config().categories);
   const tx = search(all('tx').filter(t => extra.has(t.cat) && t.type === 'out'), {});
   const years = [...new Set(tx.map(t => t.date.slice(0, 4)))];
-  el.innerHTML = `<h1>⚠️ Spese straordinarie</h1>
+  el.innerHTML = `<h1>Spese straordinarie</h1>
     <p class="muted">Contano nei totali e nel risparmio, ma non nelle medie, nei confronti e nei budget.</p>
     ${years.map(y => {
       const ys = tx.filter(t => t.date.startsWith(y));

@@ -31,7 +31,7 @@ function edit(r = { type: 'out', day: 1, active: true }) {
 
 route('ricorrenti', el => {
   const rec = all('recurring').sort((a, b) => a.day - b.day);
-  el.innerHTML = `<div class="row between"><h1>🔁 Ricorrenti</h1><button data-new>+ Nuova</button></div>
+  el.innerHTML = `<div class="row between"><h1>Ricorrenti</h1><button data-new>+ Nuova</button></div>
     <p class="muted">Ogni mese, dal giorno indicato, compaiono in Home da confermare con un tocco.</p>
     <div class="card list">${rec.map(r => `<a class="item" data-id="${esc(r.id)}"><span class="ico">${icon(r.cat)}</span>
       <span class="grow">${esc(r.desc)}${r.active ? '' : ' <span class="tag">in pausa</span>'}<div class="muted">giorno ${r.day} · ${esc(r.cat)}${r.sub ? ' › ' + esc(r.sub) : ''}</div></span>

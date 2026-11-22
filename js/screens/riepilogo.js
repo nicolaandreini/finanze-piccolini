@@ -17,9 +17,9 @@ route('riepilogo', el => {
     <div class="card"><h2>Cresciute di più rispetto alla media</h2>
       ${s.topGrowth.length ? `<div class="list">${s.topGrowth.map(d => `<div class="row"><span class="ico">${icon(d.cat)}</span>
         <span class="grow">${esc(d.cat)}<div class="muted">${formatEuro(d.cents)} contro ${formatEuro(d.avg)} di media</div></span>
-        <b class="out">+${formatEuro(d.diff)}</b></div>`).join('')}</div>` : '<p class="muted">Nessuna categoria sopra la media. 👏</p>'}</div>
-    <div class="card"><h2>🃏 Magic</h2><p>Spese ${formatEuro(s.magic.spent)} · vendite ${formatEuro(s.magic.earned)} ·
+        <b class="out">+${formatEuro(d.diff)}</b></div>`).join('')}</div>` : '<p class="muted">Nessuna categoria sopra la media.</p>'}</div>
+    <div class="card"><h2>Magic</h2><p>Spese ${formatEuro(s.magic.spent)} · vendite ${formatEuro(s.magic.earned)} ·
       netto <b class="${s.magic.net >= 0 ? 'in' : 'out'}">${formatEuro(s.magic.net)}</b></p></div>
-    ${s.extraordinary.length ? `<div class="card"><h2>⚠️ Spese straordinarie</h2><div class="list">${s.extraordinary.map(t => txItem(t)).join('')}</div></div>` : ''}`;
+    ${s.extraordinary.length ? `<div class="card"><h2>Spese straordinarie</h2><div class="list">${s.extraordinary.map(t => txItem(t)).join('')}</div></div>` : ''}`;
   $('[name=m]', el).onchange = e => { month = e.target.value || month; location.hash = '#riepilogo?' + month; };
 });

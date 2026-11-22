@@ -137,11 +137,3 @@ export const snapshotTotal = s =>
 
 export const wealthSeries = snaps =>
   live(snaps).map(s => ({ month: s.id, total: snapshotTotal(s) })).sort((a, b) => (a.month < b.month ? -1 : 1));
-
-export function wealthDelta(series, m) {
-  const at = k => [...series].reverse().find(s => s.month <= k);
-  const cur = at(m);
-  const cmp = k => { const p = cur && at(k); return p ? [cur.total - p.total, p.month] : [null, null]; };
-  const [vsPrevMonth, prevMonth] = cmp(addMonths(m, -1)), [vsPrevYear, prevYear] = cmp(addMonths(m, -12));
-  return { vsPrevMonth, prevMonth, vsPrevYear, prevYear };
-}

@@ -1,9 +1,9 @@
-import { route, esc, chart, css, euroTick, thisMonth, monthName, shortMonth, sheet, toast, $, $$ } from '../ui.js';
+import { route, esc, thisMonth, monthName, sheet, toast, $, $$ } from '../ui.js';
 import { all, put } from '../db.js';
-import { wealthSeries, wealthDelta, monthlySeries } from '../stats.js';
+import { wealthSeries } from '../stats.js';
+import { wealthHero } from './common.js';
 import { formatEuro, parseAmount } from '../money.js';
 
-const signed = c => (c == null ? '—' : (c >= 0 ? '+' : '−') + formatEuro(Math.abs(c)));
 const fmtNum = c => (c / 100).toFixed(2).replace('.', ',');
 
 function updateForm(accounts, last) {
@@ -30,28 +30,17 @@ route('patrimonio', el => {
   const snaps = all('snapshots'), series = wealthSeries(snaps);
   const accounts = all('accounts').filter(a => a.active).sort((a, b) => a.order - b.order);
   const last = series.at(-1), lastSnap = last && snaps.find(s => s.id === last.month);
-  const d = last ? wealthDelta(series, last.month) : {};
   el.innerHTML = `
     <h1>Patrimonio</h1>
-    <div class="card"><span class="muted">${last ? 'Totale a ' + monthName(last.month) : 'Nessuna fotografia ancora'}</span>
-      <div class="big">${formatEuro(last?.total || 0)}</div>
-      ${d.prevMonth ? `<div class="muted">rispetto a ${monthName(d.prevMonth)}: <b>${signed(d.vsPrevMonth)}</b></div>` : ''}
-      ${d.prevYear && d.prevYear !== d.prevMonth ? `<div class="muted">rispetto a ${monthName(d.prevYear)}: <b>${signed(d.vsPrevYear)}</b></div>` : ''}</div>
+    <div class="card hero" data-hero></div>
     <button class="primary" data-upd>Aggiorna saldi del mese</button>
-    <div class="card" style="margin-top:12px"><h2>Andamento</h2><div class="chart-box"><canvas id="c-w"></canvas></div>
-      <details><summary class="muted">Tabella</summary><table><tr><th>Mese</th><th>Totale</th></tr>
-      ${[...series].reverse().map(s => `<tr><td>${monthName(s.month)}</td><td>${formatEuro(s.total)}</td></tr>`).join('')}</table></details></div>
-    <div class="card"><h2>Per conto · ${last ? monthName(last.month) : ''}</h2><div class="list">
-      ${lastSnap ? [...accounts.map(a => [a.name, lastSnap.balances?.[a.id] ?? 0]), ...Object.entries(lastSnap.legacy || {})]
-        .map(([n, c]) => `<div class="row between"><span>${esc(n)}</span><b>${formatEuro(c)}</b></div>`).join('') : ''}</div></div>`;
-  // Tutti i mesi sull'asse: i mesi senza fotografia restano un buco visibile.
-  const months = series.length ? monthlySeries([], series[0].month, last.month).map(x => x.month) : [];
-  const byM = Object.fromEntries(series.map(s => [s.month, s.total / 100]));
-  chart($('#c-w', el), {
-    type: 'line',
-    data: { labels: months.map(m => `${shortMonth(m)} ${m.slice(2, 4)}`),
-      datasets: [{ label: 'Patrimonio', data: months.map(m => byM[m] ?? null), spanGaps: true, tension: 0, borderColor: css('--s1'), backgroundColor: css('--s1'), pointRadius: 3 }] },
-    options: { plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: euroTick } }, x: { grid: { display: false } } } },
-  });
+    <div class="section-title"><h2>Per conto</h2><span class="muted">${last ? monthName(last.month) : ''}</span></div>
+    <div class="card list">${lastSnap ? [...accounts.map(a => [a.name, lastSnap.balances?.[a.id] ?? 0]), ...Object.entries(lastSnap.legacy || {})]
+        .map(([n, c]) => `<div class="row between"><span>${esc(n)}</span><b>${formatEuro(c)}</b></div>`).join('') : '<p class="muted">Nessun saldo.</p>'}</div>
+    <div class="section-title"><h2>Storico</h2></div>
+    <div class="card"><table><tr><th>Mese</th><th>Totale</th></tr>
+      ${[...series].reverse().map(s => `<tr><td>${monthName(s.month)}</td><td>${formatEuro(s.total)}</td></tr>`).join('')}</table></div>`;
+  const hero = $('[data-hero]', el), drawHero = () => wealthHero(hero, series, drawHero);
+  drawHero();
   $('[data-upd]', el).onclick = () => updateForm(accounts, lastSnap);
 });

@@ -1,10 +1,8 @@
 import { route, esc, thisMonth, monthName, today, pct, sheet, toast, $ } from '../ui.js';
 import { all, put, config } from '../db.js';
-import { totals, savingsRate, budgetStatus, deviations, dueRecurring, extraCats, addMonths, search, inRange } from '../stats.js';
+import { totals, savingsRate, budgetStatus, deviations, dueRecurring, extraCats, addMonths, search, inRange, wealthSeries } from '../stats.js';
 import { formatEuro, parseAmount } from '../money.js';
-import { txItem, icon } from './common.js';
-
-const signed = c => (c > 0 ? '+' : c < 0 ? '−' : '') + formatEuro(Math.abs(c));
+import { txItem, icon, signed, wealthHero } from './common.js';
 
 export function confirmRecurring(r) {
   const s = sheet(`<h1>${esc(r.desc)}</h1><p class="muted">${esc(r.cat)}${r.sub ? ' › ' + esc(r.sub) : ''}</p>
@@ -27,29 +25,35 @@ route('home', el => {
   const prev = addMonths(m, -1), devs = deviations(tx, prev, extra).slice(0, 5);
 
   el.innerHTML = `
-    <h1>${monthName(m)}</h1>
+    <div class="card hero" data-hero></div>
+    <div class="section-title"><h2>${monthName(m)}</h2><a href="#riepilogo">Riepilogo ›</a></div>
     <div class="kpis">
-      <div><span class="muted">Spese</span><b class="out">${formatEuro(t.out)}</b></div>
-      <div><span class="muted">Entrate</span><b class="in">${formatEuro(t.in)}</b></div>
-      <div><span class="muted">Risparmio</span><b>${signed(t.net)}</b></div>
+      <div><span class="muted">Spese</span><b>${formatEuro(t.out)}</b></div>
+      <div><span class="muted">Entrate</span><b>${formatEuro(t.in)}</b></div>
+      <div><span class="muted">Risparmio</span><b class="${t.net >= 0 ? 'in' : 'out'}">${signed(t.net)}</b></div>
       <div><span class="muted">Tasso di risparmio</span><b>${pct(savingsRate(t))}</b></div>
     </div>
-    ${due.length ? `<div class="card" style="margin-top:12px"><h2>Da confermare</h2><div class="list">${due.map(r => `
+    ${due.length ? `<div class="section-title"><h2>Da confermare</h2></div><div class="card list">${due.map(r => `
       <div class="row"><span class="ico">${icon(r.cat)}</span><span class="grow ellipsis">${esc(r.desc)}<div class="muted">giorno ${r.day} · ${formatEuro(r.cents)}</div></span>
-      <button data-rec="${esc(r.id)}">Conferma</button></div>`).join('')}</div></div>` : ''}
-    ${budgets.length ? `<div class="card" style="margin-top:12px"><h2>Budget del mese</h2><div class="list">${budgets.map(b => `
-      <div><div class="row between"><span>${icon(b.cat)} ${esc(b.cat)}</span><span class="muted">${formatEuro(b.spent)} / ${formatEuro(b.budget)}</span></div>
+      <button data-rec="${esc(r.id)}">Conferma</button></div>`).join('')}</div>` : ''}
+    ${budgets.length ? `<div class="section-title"><h2>Budget del mese</h2><a href="#impostazioni">Modifica ›</a></div><div class="card list">${budgets.map(b => `
+      <div><div class="row between"><span>${esc(b.cat)}</span><span><b>${formatEuro(b.spent)}</b> <span class="muted">/ ${formatEuro(b.budget)}</span></span></div>
       <div class="bar ${b.level}"><i style="width:${Math.min(100, b.ratio * 100)}%"></i></div>
-      <div class="muted">${b.level === 'over' ? '⛔ superato di ' + formatEuro(b.spent - b.budget) : b.level === 'warn' ? '⚠️ restano ' + formatEuro(b.budget - b.spent) : 'restano ' + formatEuro(b.budget - b.spent)}</div></div>`).join('')}</div></div>` : ''}
-    <div class="card" style="margin-top:12px"><h2>${monthName(prev)} rispetto alla media</h2>
+      <div class="muted ${b.level === 'over' ? 'out' : ''}">${b.level === 'over' ? 'Superato di ' + formatEuro(b.spent - b.budget) : 'Restano ' + formatEuro(b.budget - b.spent)}</div></div>`).join('')}</div>` : ''}
+    <div class="section-title"><h2>${monthName(prev)} rispetto alla media</h2></div>
+    <div class="card">
       ${devs.length ? `<div class="list">${devs.map(d => `<div class="row"><span class="ico">${icon(d.cat)}</span>
-        <span class="grow">${esc(d.cat)}<div class="muted">${formatEuro(d.cents)} contro una media di ${formatEuro(d.avg)}</div></span>
-        <b class="${d.diff > 0 ? 'out' : 'in'}">${d.diff > 0 ? '▲' : '▼'} ${d.pct == null ? '' : pct(Math.abs(d.pct)) + ' · '}${signed(d.diff)}</b></div>`).join('')}</div>`
-        : '<p class="muted">Nessuna differenza importante: in linea con gli ultimi 6 mesi.</p>'}
-      <p class="muted">Media degli ultimi 6 mesi, spese straordinarie escluse.</p></div>
-    <div class="card"><div class="row between"><h2>Ultimi movimenti</h2><a href="#list">Tutti ›</a></div>
-      <div class="list">${search(tx, {}).slice(0, 5).map(x => txItem(x, { date: true })).join('') || '<p class="muted">Ancora nessun movimento: tocca + per iniziare.</p>'}</div></div>`;
+        <span class="grow">${esc(d.cat)}<div class="muted">${formatEuro(d.cents)} · media ${formatEuro(d.avg)}</div></span>
+        <span style="text-align:right"><b class="${d.diff > 0 ? 'out' : 'in'}">${signed(d.diff)}</b>
+        <div class="muted">${d.pct == null ? 'nuova' : (d.diff > 0 ? '▲ ' : '▼ ') + pct(Math.abs(d.pct))}</div></span></div>`).join('')}</div>`
+        : '<p class="muted">In linea con gli ultimi 6 mesi.</p>'}
+      <p class="muted" style="margin:8px 0 0">Media degli ultimi 6 mesi, spese straordinarie escluse.</p></div>
+    <div class="section-title"><h2>Ultimi movimenti</h2><a href="#list">Tutti ›</a></div>
+    <div class="card list">${search(tx, {}).slice(0, 5).map(x => txItem(x, { date: true })).join('') || '<p class="muted">Ancora nessun movimento: tocca + per iniziare.</p>'}</div>`;
 
+  const hero = $('[data-hero]', el), series = wealthSeries(all('snapshots'));
+  const drawHero = () => wealthHero(hero, series, drawHero);
+  drawHero();
   el.addEventListener('click', e => {
     const id = e.target.dataset.rec;
     if (id) confirmRecurring(due.find(r => r.id === id));

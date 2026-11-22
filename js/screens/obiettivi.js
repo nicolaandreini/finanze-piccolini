@@ -25,14 +25,14 @@ function edit(g = {}) {
 route('obiettivi', el => {
   const avg = avgMonthlySaving(all('tx'), thisMonth()), goals = all('goals');
   el.innerHTML = `
-    <div class="row between"><h1>🎯 Obiettivi</h1><button data-new>+ Nuovo</button></div>
+    <div class="row between"><h1>Obiettivi</h1><button data-new>+ Nuovo</button></div>
     <p class="muted">Risparmio medio degli ultimi 6 mesi: <b>${formatEuro(avg)}</b> al mese.</p>
     ${goals.map(g => {
       const r = Math.min(1, g.savedCents / g.targetCents), eta = goalEta(g, avg, thisMonth());
       return `<div class="card" data-id="${esc(g.id)}"><div class="row between"><b>${esc(g.name)}</b><span class="muted">${Math.round(r * 100)}%</span></div>
         <div class="bar"><i style="width:${r * 100}%"></i></div>
         <div class="muted" style="margin-top:6px">${formatEuro(g.savedCents)} di ${formatEuro(g.targetCents)} ·
-        ${r >= 1 ? 'raggiunto! 🎉' : eta ? 'al ritmo attuale: ' + monthName(eta) : 'risparmio medio negativo: nessuna stima'}</div></div>`;
+        ${r >= 1 ? 'raggiunto' : eta ? 'al ritmo attuale: ' + monthName(eta) : 'risparmio medio negativo: nessuna stima'}</div></div>`;
     }).join('') || '<div class="card muted">Nessun obiettivo. Creane uno, ad esempio "Fondo trasloco UK".</div>'}`;
   el.addEventListener('click', e => {
     if (e.target.closest('[data-new]')) return edit();

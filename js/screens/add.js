@@ -45,7 +45,7 @@ route('add', (el, q) => {
         <div class="muted" data-preview style="text-align:center"></div>
       </div>
       <h2>Categoria</h2>
-      <div class="chips" data-cat>${cats.map(c => `<button data-v="${esc(c.name)}" class="${c.name === f.cat ? 'on' : ''}">${c.icon} ${esc(c.name)}</button>`).join('')}</div>
+      <div class="chips" data-cat>${cats.map(c => `<button data-v="${esc(c.name)}" class="${c.name === f.cat ? 'on' : ''}">${esc(c.name)}</button>`).join('')}</div>
       ${subs.length ? `<h2 style="margin-top:14px">Sottocategoria</h2><div class="chips" data-sub>${subs.map(s => `<button data-v="${esc(s)}" class="${s === f.sub ? 'on' : ''}">${esc(s)}</button>`).join('')}</div>` : ''}
       <div class="card" style="margin-top:14px">
         <label>Descrizione<input name="desc" value="${esc(f.desc)}" placeholder="es. sushi" autocomplete="off"></label>
