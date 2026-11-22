@@ -1,6 +1,7 @@
 // Collegamento a Firebase (o modalità demo con ?demo). Tutto passa da `state` in memoria.
 import { COLLECTIONS, newState, merge, syncFrom, values } from './store.js';
 import { firebaseConfig } from './firebase-config.js';
+import { DEFAULT_CATEGORIES } from './defaults.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 export const state = newState();
@@ -76,3 +77,6 @@ export async function putMany(coll, docs) {
     await b.commit();
   }
 }
+
+export const config = () => get('config', 'main') || { id: 'main', categories: DEFAULT_CATEGORIES, budgets: {} };
+export const catOf = name => config().categories.find(c => c.name === name);

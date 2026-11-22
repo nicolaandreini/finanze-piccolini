@@ -1,0 +1,68 @@
+// Utilità di interfaccia: escape, router, grafici, avvisi, pannelli.
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
+
+export const $ = (sel, el = document) => el.querySelector(sel);
+export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+
+// Router a hash: #nome?param=valore
+export const routes = {};
+export const route = (name, fn) => { routes[name] = fn; };
+export function current() {
+  const [name, qs] = location.hash.slice(1).split('?');
+  return { name: name || 'home', q: new URLSearchParams(qs) };
+}
+export const go = hash => { location.hash = hash; };
+export function render() {
+  const { name, q } = current();
+  const main = $('#main');
+  main.innerHTML = '';
+  (routes[name] || routes.home)(main, q);
+  for (const a of $$('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + name);
+  window.scrollTo(0, 0);
+}
+// Ridisegna dopo una modifica (anche dall'altro telefono), ma non mentre si scrive.
+let pending = false;
+export function refresh() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    const busy = document.activeElement?.matches('input,select,textarea') || $('.sheet');
+    if (busy) return void setTimeout(refresh, 1500);
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  });
+}
+
+export function chart(canvas, config) {
+  globalThis.Chart.getChart(canvas)?.destroy();
+  return new globalThis.Chart(canvas, config);
+}
+
+export function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+export function sheet(html) {
+  const el = document.createElement('div');
+  el.className = 'sheet';
+  el.innerHTML = `<div class="sheet-body">${html}</div>`;
+  const close = () => el.remove();
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  document.body.append(el);
+  return { el, close };
+}
+
+export const today = () => new Date().toLocaleDateString('sv-SE');
+export const thisMonth = () => today().slice(0, 7);
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+export const monthName = m => `${MESI[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+export const shortMonth = m => MESI[Number(m.slice(5, 7)) - 1].slice(0, 3);
+export const dateIt = d => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+export const pct = x => (x == null ? '—' : `${Math.round(x * 100)}%`);
