@@ -1,10 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Solo Nino e Marti. Sostituire con gli UID presi da Authentication → Utenti.
+    // Solo Nino e Marti. UID da Authentication → Utenti.
     match /{document=**} {
       allow read, write: if request.auth != null
-        && request.auth.uid in ['UID_NINO', 'UID_MARTI'];
+        && request.auth.uid in ['lNwTPvEsUShTSt8avaleoEsv6MM2', 'wWTVCK7CSwccaYrh22cjPCnCYEF2'];
     }
   }
 }
