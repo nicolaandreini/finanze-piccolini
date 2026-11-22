@@ -141,6 +141,7 @@ export const wealthSeries = snaps =>
 export function wealthDelta(series, m) {
   const at = k => [...series].reverse().find(s => s.month <= k);
   const cur = at(m);
-  const prev = k => { const p = at(k); return cur && p ? cur.total - p.total : null; };
-  return { vsPrevMonth: prev(addMonths(m, -1)), vsPrevYear: prev(addMonths(m, -12)) };
+  const cmp = k => { const p = cur && at(k); return p ? [cur.total - p.total, p.month] : [null, null]; };
+  const [vsPrevMonth, prevMonth] = cmp(addMonths(m, -1)), [vsPrevYear, prevYear] = cmp(addMonths(m, -12));
+  return { vsPrevMonth, prevMonth, vsPrevYear, prevYear };
 }

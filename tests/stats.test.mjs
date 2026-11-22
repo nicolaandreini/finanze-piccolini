@@ -141,6 +141,9 @@ test('patrimonio', () => {
   assert.equal(S.snapshotTotal(snaps[1]), 140000);
   const series = S.wealthSeries(snaps);
   assert.deepEqual(series.map(x => x.month), ['2025-10', '2026-10', '2026-11']);
-  assert.deepEqual(S.wealthDelta(series, '2026-11'), { vsPrevMonth: 10000, vsPrevYear: 10000 });
-  assert.deepEqual(S.wealthDelta(series, '2025-10'), { vsPrevMonth: null, vsPrevYear: null });
+  assert.deepEqual(S.wealthDelta(series, '2026-11'), { vsPrevMonth: 10000, prevMonth: '2026-10', vsPrevYear: 10000, prevYear: '2025-10' });
+  assert.deepEqual(S.wealthDelta(series, '2025-10'), { vsPrevMonth: null, prevMonth: null, vsPrevYear: null, prevYear: null });
+  // senza fotografie intermedie il confronto dice con quale mese è fatto
+  const gap = S.wealthSeries([snaps[0], snaps[1]]);
+  assert.deepEqual(S.wealthDelta(gap, '2026-11'), { vsPrevMonth: 10000, prevMonth: '2025-10', vsPrevYear: 10000, prevYear: '2025-10' });
 });

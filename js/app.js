@@ -4,6 +4,11 @@ import './screens/home.js';
 import './screens/add.js';
 import './screens/list.js';
 import './screens/analisi.js';
+import './screens/patrimonio.js';
+import './screens/magic.js';
+import './screens/straordinarie.js';
+import './screens/riepilogo.js';
+import './screens/obiettivi.js';
 
 route('altro', el => {
   const links = [
