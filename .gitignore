@@ -8,3 +8,6 @@ tools/import_overrides.json
 node_modules/
 .superpowers/
 __pycache__/
+# Documenti e importatore: contengono cifre personali, restano solo in locale
+docs/
+tools/

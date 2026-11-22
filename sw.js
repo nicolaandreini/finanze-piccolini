@@ -2,7 +2,8 @@
 const CACHE = 'finanze-v1';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png',
   'js/app.js', 'js/ui.js', 'js/db.js', 'js/store.js', 'js/stats.js', 'js/money.js', 'js/defaults.js', 'js/firebase-config.js', 'js/rate.js', 'js/screens/common.js', 'js/screens/add.js', 'js/screens/list.js', 'js/screens/home.js', 'js/screens/analisi.js', 'js/screens/patrimonio.js', 'js/screens/magic.js', 'js/screens/straordinarie.js', 'js/screens/riepilogo.js', 'js/screens/obiettivi.js', 'js/screens/ricorrenti.js', 'js/screens/impostazioni.js', 'js/backup.js',
-  'https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js'];
+  'https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js',
+  ...['firebase-app', 'firebase-auth', 'firebase-firestore'].map(m => `https://www.gstatic.com/firebasejs/13.4.0/${m}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
