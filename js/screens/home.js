@@ -1,6 +1,6 @@
 import { route, esc, thisMonth, monthName, shortMonth, today, pct, sheet, toast, chart, css, euroTick, $ } from '../ui.js';
 import { all, put, config } from '../db.js';
-import { totals, savingsRate, budgetStatus, dueRecurring, extraCats, addMonths, search, inRange, monthlySeries } from '../stats.js';
+import { totals, savingsRate, budgetStatus, deviations, dueRecurring, extraCats, addMonths, search, inRange, monthlySeries } from '../stats.js';
 import { formatEuro, parseAmount } from '../money.js';
 import { txItem, icon, signed } from './common.js';
 
@@ -22,6 +22,7 @@ route('home', el => {
   const t = totals(inRange(tx, m + '-01', m + '-31'));
   const due = dueRecurring(all('recurring'), tx, today());
   const budgets = budgetStatus(tx, m, config().budgets || {}, extra);
+  const devs = deviations(tx, m, extra).slice(0, 6);
 
   el.innerHTML = `
     <div class="card hero">
@@ -42,6 +43,14 @@ route('home', el => {
       <div><div class="row between"><span>${esc(b.cat)}</span><span><b>${formatEuro(b.spent)}</b> <span class="muted">/ ${formatEuro(b.budget)}</span></span></div>
       <div class="bar ${b.level}"><i style="width:${Math.min(100, b.ratio * 100)}%"></i></div>
       <div class="muted ${b.level === 'over' ? 'out' : ''}">${b.level === 'over' ? 'Superato di ' + formatEuro(b.spent - b.budget) : 'Restano ' + formatEuro(b.budget - b.spent)}</div></div>`).join('')}</div>` : ''}
+    <div class="section-title"><h2>${monthName(m)} rispetto alla media</h2></div>
+    <div class="card">
+      ${devs.length ? `<div class="list">${devs.map(d => `<div class="row"><span class="ico">${icon(d.cat)}</span>
+        <span class="grow">${esc(d.cat)}<div class="muted">${formatEuro(d.cents)} · media ${formatEuro(d.avg)}</div></span>
+        <span style="text-align:right"><b class="${d.diff > 0 ? 'out' : 'in'}">${signed(d.diff)}</b>
+        <div class="muted">${d.pct == null ? 'nuova' : (d.diff > 0 ? '▲ ' : '▼ ') + pct(Math.abs(d.pct))}</div></span></div>`).join('')}</div>`
+        : '<p class="muted">In linea con la media.</p>'}
+      <p class="muted" style="margin:8px 0 0">Media degli ultimi 6 mesi, spese straordinarie escluse. Il mese è in corso: le spese possono ancora crescere.</p></div>
     <div class="section-title"><h2>Ultimi movimenti</h2><a href="#list">Tutti ›</a></div>
     <div class="card list">${search(tx, {}).slice(0, 5).map(x => txItem(x, { date: true })).join('') || '<p class="muted">Ancora nessun movimento: tocca + per iniziare.</p>'}</div>`;
 

@@ -16,7 +16,7 @@ Questo file è il riferimento per chi deve fare modifiche: com'è fatta l'app, l
 
 | Schermata | Contenuto |
 |---|---|
-| **Home** | Spese, entrate e risparmio del mese con grafico degli ultimi 6 mesi, spese ricorrenti da confermare, budget, ultimi movimenti (solo il mese corrente) |
+| **Home** | Spese, entrate e risparmio del mese con grafico degli ultimi 6 mesi, spese ricorrenti da confermare, budget, mese corrente rispetto alla media dei 6 mesi prima, ultimi movimenti |
 | **+** | Inserimento veloce: uscita/entrata, importo in € o £ (cambio BCE modificabile), categoria, sottocategoria, descrizione, data |
 | **Movimenti** | Ricerca per testo, filtri (categoria, date, importo), totale del risultato; tocca un movimento per modificarlo o eliminarlo |
 | **Analisi** | Mese / Anno / Periodo: spese per categoria e sottocategoria con la media (nel mese: media dei 6 mesi prima; in anno/periodo: media al mese), andamento mensile, anno contro anno precedente, entrate per voce |
@@ -102,7 +102,7 @@ python3 -m http.server 8765            # poi apri http://localhost:8765/?demo
 2. Se aggiungi un file in `js/`, aggiungilo all'elenco `SHELL` in `sw.js`.
 3. **Alza la versione** `CACHE = 'finanze-vN'` in `sw.js`, altrimenti i telefoni continuano a usare i file vecchi.
 4. `git push`: GitHub Pages pubblica in circa un minuto.
-5. Sui telefoni: chiudere e riaprire l'app due volte (la prima scarica, la seconda usa la nuova versione).
+5. Sui telefoni basta riaprire l'app: con la rete carica sempre l'ultima versione (`sw.js` usa prima la rete per i file dell'app, la cache solo offline).
 
 ## 7. File solo locali (mai su GitHub)
 
