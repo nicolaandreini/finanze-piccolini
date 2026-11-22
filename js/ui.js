@@ -15,6 +15,8 @@ export function current() {
 export const go = hash => { location.hash = hash; };
 export function render() {
   const { name, q } = current();
+  // I grafici della schermata precedente vanno distrutti: altrimenti restano in memoria e la app si blocca.
+  for (const c of Object.values(globalThis.Chart?.instances || {})) c.destroy();
   const old = $('#main'), main = old.cloneNode(false); // elemento nuovo: niente listener accumulati
   old.replaceWith(main);
   (routes[name] || routes.home)(main, q);
@@ -26,14 +28,14 @@ let pending = false;
 export function refresh() {
   if (pending) return;
   pending = true;
-  requestAnimationFrame(() => {
+  setTimeout(() => { // raggruppa le modifiche che arrivano a raffica (sync, ripristino)
     pending = false;
     const busy = document.activeElement?.matches('input,select,textarea') || $('.sheet') || current().name === 'add';
     if (busy) return void setTimeout(refresh, 1500);
     const y = window.scrollY;
     render();
     window.scrollTo(0, y);
-  });
+  }, 300);
 }
 
 export const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -42,7 +44,7 @@ export const euroTick = v => `${Math.round(v).toLocaleString('it-IT')} €`;
 export function chart(canvas, config) {
   const C = globalThis.Chart;
   if (!C) return null; // libreria non ancora caricata (prima apertura offline)
-  Object.assign(C.defaults, { color: css('--muted'), borderColor: css('--line'), maintainAspectRatio: false });
+  Object.assign(C.defaults, { color: css('--muted'), borderColor: css('--line'), maintainAspectRatio: false, animation: false });
   C.defaults.font.family = 'system-ui, -apple-system, sans-serif';
   C.defaults.plugins.tooltip.callbacks.label = c => ` ${c.dataset.label ? c.dataset.label + ': ' : ''}${euroTick(c.parsed.y)}`;
   Object.assign(C.defaults.elements.bar, { borderRadius: 4, maxBarThickness: 22, borderSkipped: 'start' });
