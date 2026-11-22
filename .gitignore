@@ -7,3 +7,4 @@ tools/import_overrides.json
 # strumenti
 node_modules/
 .superpowers/
+__pycache__/
