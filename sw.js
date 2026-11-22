@@ -1,7 +1,7 @@
 // Offline: l'app (e le librerie) dalla cache; Firebase e cambio sempre dalla rete.
 const CACHE = 'finanze-v1';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png',
-  'js/app.js', 'js/ui.js', 'js/db.js', 'js/store.js', 'js/stats.js', 'js/money.js', 'js/defaults.js', 'js/firebase-config.js',
+  'js/app.js', 'js/ui.js', 'js/db.js', 'js/store.js', 'js/stats.js', 'js/money.js', 'js/defaults.js', 'js/firebase-config.js', 'js/rate.js', 'js/screens/common.js', 'js/screens/add.js', 'js/screens/list.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

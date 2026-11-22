@@ -15,8 +15,8 @@ export function current() {
 export const go = hash => { location.hash = hash; };
 export function render() {
   const { name, q } = current();
-  const main = $('#main');
-  main.innerHTML = '';
+  const old = $('#main'), main = old.cloneNode(false); // elemento nuovo: niente listener accumulati
+  old.replaceWith(main);
   (routes[name] || routes.home)(main, q);
   for (const a of $$('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + name);
   window.scrollTo(0, 0);
@@ -28,7 +28,7 @@ export function refresh() {
   pending = true;
   requestAnimationFrame(() => {
     pending = false;
-    const busy = document.activeElement?.matches('input,select,textarea') || $('.sheet');
+    const busy = document.activeElement?.matches('input,select,textarea') || $('.sheet') || current().name === 'add';
     if (busy) return void setTimeout(refresh, 1500);
     const y = window.scrollY;
     render();
