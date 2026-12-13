@@ -236,3 +236,55 @@ export function futureTer(positions, inst, targets, monthlyCents, years) {
     return r;
   });
 }
+
+// Proiezione mese per mese. o: {startCents, basisCents, monthlyCents, years, rate, raisePct, inflation, ter, tax, real}.
+// Versamento a fine mese, cresce di raisePct ogni 12 mesi. growth(m) = fattore del mese m.
+function simulate(o, growth) {
+  let v = o.startCents, paid = o.basisCents;
+  const rows = [{ year: 0, paid, value: v }];
+  for (let m = 0; m < o.years * 12; m++) {
+    const c = o.monthlyCents * (1 + o.raisePct) ** Math.floor(m / 12);
+    v = v * growth(m) + c; paid += c;
+    if (m % 12 === 11) rows.push({ year: (m + 1) / 12, paid, value: v });
+  }
+  return rows;
+}
+// Valore se si vendesse quell'anno: tassa 26% sul guadagno, poi in euro di oggi se `real`.
+const netRow = (o, { year, paid, value }) => {
+  const d = o.real ? (1 + o.inflation) ** year : 1, v = o.tax ? value - TAX * Math.max(0, value - paid) : value;
+  return { year, paidCents: Math.round(paid / d), valueCents: Math.round(v / d) };
+};
+export function projectPath(o) {
+  const g = (1 + o.rate - o.ter) ** (1 / 12);
+  return simulate(o, () => g).map(r => netRow(o, r));
+}
+
+// Scenari: rendimenti mensili lognormali con la stessa media della proiezione; seme fisso = risultati stabili.
+export function monteCarlo({ vol, goalCents = 0, paths = 1000, seed = 1, ...o }) {
+  let s = seed;
+  const rand = () => { // mulberry32
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const sd = vol / Math.sqrt(12), mu = Math.log(1 + o.rate - o.ter) / 12 - sd ** 2 / 2;
+  const byYear = Array.from({ length: o.years + 1 }, () => []);
+  for (let k = 0; k < paths; k++) {
+    const rows = simulate(o, () => Math.exp(mu + sd * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand())));
+    rows.forEach((r, y) => byYear[y].push(netRow(o, r).valueCents));
+  }
+  return byYear.map((vs, year) => {
+    vs.sort((a, b) => a - b);
+    const q = f => vs[Math.floor(f * (vs.length - 1))];
+    return { year, p10: q(0.1), p50: q(0.5), p90: q(0.9), above: goalCents ? vs.filter(v => v >= goalCents).length / vs.length : 0 };
+  });
+}
+
+// Ultime `weeks` settimane di una serie [{week, cents}]: ribasata a 100, rendimento annuo composto, rischio.
+export function periodStats(series, weeks) {
+  const s = series.slice(-weeks);
+  if (s.length < 10) return null;
+  const first = s[0].cents, last = s.at(-1).cents;
+  return { base: s.map(x => ({ week: x.week, v: (x.cents / first) * 100 })), cagr: (last / first) ** (52 / (s.length - 1)) - 1, ...riskStats(s.map(x => x.cents)) };
+}

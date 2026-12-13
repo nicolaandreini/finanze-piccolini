@@ -133,3 +133,31 @@ test('TER futuro: versamenti sui veicoli, classi senza veicolo escluse', () => {
   assert.ok(Math.abs(r[1].ter - (1200000 * 0.005 + 1200000 * 0.001) / 2400000) < 1e-12);
   assert.equal(I.futureTer([], {}, [], 0, 1)[1].ter, 0);
 });
+
+test('proiezione deterministica', () => {
+  const z = { startCents: 100000, basisCents: 100000, monthlyCents: 1000, years: 10, rate: 0, raisePct: 0, inflation: 0, ter: 0, tax: false, real: false };
+  assert.equal(I.projectPath(z).at(-1).valueCents, 100000 + 120 * 1000);
+  assert.equal(I.projectPath({ ...z, years: 2, raisePct: 0.1 }).at(-1).paidCents, 100000 + 12000 + 13200);
+  assert.equal(I.projectPath({ ...z, monthlyCents: 0, years: 1, rate: 0.1, tax: true }).at(-1).valueCents, 107400);
+  assert.equal(I.projectPath({ ...z, monthlyCents: 0, years: 1, rate: 0.1, ter: 0.1 }).at(-1).valueCents, 100000);
+  assert.equal(I.projectPath({ ...z, monthlyCents: 0, years: 1, inflation: 0.25, real: true }).at(-1).valueCents, 80000);
+  assert.equal(I.projectPath({ ...z, monthlyCents: 0 })[0].year, 0);
+});
+
+test('scenari: seme fisso, vol 0 = deterministica, fascia ordinata', () => {
+  const o = { startCents: 1000000, basisCents: 1000000, monthlyCents: 10000, years: 5, rate: 0.06, raisePct: 0, inflation: 0, ter: 0, tax: false, real: false };
+  const flat = I.monteCarlo({ ...o, vol: 0, paths: 50 }).at(-1), det = I.projectPath(o).at(-1).valueCents;
+  assert.ok(Math.abs(flat.p10 - det) <= 1 && Math.abs(flat.p90 - det) <= 1);
+  const a = I.monteCarlo({ ...o, vol: 0.15, goalCents: 1500000 }), b = I.monteCarlo({ ...o, vol: 0.15, goalCents: 1500000 });
+  assert.deepEqual(a, b);
+  const e = a.at(-1);
+  assert.ok(e.p10 < e.p50 && e.p50 < e.p90 && e.above > 0 && e.above < 1);
+  assert.ok(Math.abs(e.p50 / det - 1) < 0.1);
+});
+
+test('statistiche del periodo ribasate a 100', () => {
+  const s = Array.from({ length: 60 }, (_, i) => ({ week: i, cents: 100 * 1.01 ** i }));
+  const p = I.periodStats(s, 52);
+  assert.equal(p.base.length, 52); assert.equal(p.base[0].v, 100); assert.ok(p.cagr > 0.6 && p.cagr < 0.7);
+  assert.equal(I.periodStats(s.slice(0, 5), 52), null);
+});
