@@ -19,6 +19,7 @@ test('ogni tasto ? ha la sua spiegazione', async () => {
   const { HELP } = await import('../js/help-invest.js');
   const files = readdirSync('js/screens').filter(f => /^inv(-|estimenti)/.test(f));
   const used = new Set(files.flatMap(f => [...readFileSync(`js/screens/${f}`, 'utf8').matchAll(/(?:help\(|title\('[^']+',\s*)'([a-z-]+)'/g)].map(m => m[1])));
-  assert.ok(used.size >= 10, `solo ${used.size} tasti ?`);
+  assert.ok(used.size >= 20, `solo ${used.size} tasti ?`);
   for (const k of used) assert.ok(HELP[k]?.title && HELP[k]?.what && HELP[k]?.data, `manca la spiegazione di "${k}"`);
+  for (const k of Object.keys(HELP)) assert.ok(used.has(k), `spiegazione "${k}" senza tasto ?`);
 });
