@@ -69,7 +69,7 @@ export function html({ P, inst, inv, classes, tgt, targets, tot, nameOf }) {
     <div class="card list">${dbl.map(d => `<div><b>${esc(d.cls)}</b>
         <div class="row between"><span class="grow">Versa su <b>${esc(nameOf(d.keep))}</b></span><span class="muted">${terOf(d.keep)}</span></div>
         ${d.others.map(o => `<div class="row between muted"><span class="grow">Lascia fermo ${esc(nameOf(o.isin))}</span><span>${terOf(o.isin)}</span></div>`).join('')}
-        ${d.cheaper ? `<div class="muted">${esc(nameOf(d.cheaper))} costa meno: puoi sceglierlo in <a data-targets>Obiettivo</a> come ETF su cui versare.</div>` : ''}</div>`).join('')}</div>` : ''}
+        ${d.cheaper ? `<div class="muted">${esc(nameOf(d.cheaper))} replica lo stesso indice e costa meno: puoi sceglierlo in <a data-targets>Obiettivo</a> come ETF su cui versare.${inst[d.cheaper]?.note ? ` Attenzione: ${esc(inst[d.cheaper].note)}.` : ''}</div>` : ''}</div>`).join('')}</div>` : ''}
 
     ${warnings.length ? `<div class="section-title"><h2>Da sapere</h2></div><div class="card list">${warnings.map(w => `<div class="muted">${w}</div>`).join('')}</div>` : ''}`;
 }

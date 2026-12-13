@@ -1,5 +1,5 @@
 // Offline: l'app (e le librerie) dalla cache; Firebase e cambio sempre dalla rete.
-const CACHE = 'finanze-v8';
+const CACHE = 'finanze-v9';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/apple-touch-icon.png',
   'js/app.js', 'js/ui.js', 'js/db.js', 'js/store.js', 'js/stats.js', 'js/money.js', 'js/defaults.js', 'js/firebase-config.js', 'js/rate.js', 'js/screens/common.js', 'js/screens/add.js', 'js/screens/list.js', 'js/screens/home.js', 'js/screens/analisi.js', 'js/screens/patrimonio.js', 'js/screens/magic.js', 'js/screens/straordinarie.js', 'js/screens/riepilogo.js', 'js/screens/obiettivi.js', 'js/screens/ricorrenti.js', 'js/screens/impostazioni.js', 'js/backup.js', 'js/invest.js', 'js/prices.js', 'js/screens/investimenti.js', 'js/help-invest.js', 'js/screens/inv-common.js', 'js/screens/inv-panoramica.js', 'js/screens/inv-ribilancia.js', 'js/screens/inv-costi.js', 'js/screens/inv-futuro.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js',

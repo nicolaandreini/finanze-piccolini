@@ -169,7 +169,7 @@ export function riskStats(values) {
 
 // Valute (stima): dall'area geografica; `currencies` nella scheda prevale (es. oro coperto dal cambio).
 const REGION_CCY = { USA: 'Dollaro', Europa: 'Euro', Giappone: 'Yen', 'Altri sviluppati': 'Altre sviluppate',
-  Cina: 'Emergenti', India: 'Emergenti', 'Altri emergenti': 'Emergenti', Oro: 'Dollaro' };
+  Cina: 'Emergenti', India: 'Emergenti', 'Altri emergenti': 'Emergenti', Oro: 'Dollaro', Obbligazioni: 'Obbligazioni (varie)' };
 export function currencyExposure(positions, inst) {
   const m = new Map();
   for (const p of positions) {
@@ -194,7 +194,7 @@ export function catchUp(classes, tgt, totalCents, monthlyCents, bandPct) {
   }));
 }
 
-// Classi (tranne Satellite) con più titoli: su quale versare, quali lasciare fermi, e se uno fermo costa meno.
+// Classi (tranne Satellite) con più titoli: su quale versare, quali lasciare fermi, e se uno fermo sullo stesso indice costa meno.
 export function doubles(positions, inst, targets) {
   const out = [];
   for (const cls of CLASSES.filter(c => c !== 'Satellite')) {
@@ -203,7 +203,8 @@ export function doubles(positions, inst, targets) {
     const keep = targets.find(t => t.cls === cls)?.isin || ps[0].isin;
     const ter = isin => inst[isin]?.ter ?? null;
     const others = ps.filter(p => p.isin !== keep).map(p => ({ isin: p.isin, ter: ter(p.isin) }));
-    const best = others.filter(o => o.ter != null).sort((a, b) => a.ter - b.ter)[0];
+    const idx = inst[keep]?.index; // sostituto solo se replica lo stesso indice
+    const best = others.filter(o => o.ter != null && idx && inst[o.isin]?.index === idx).sort((a, b) => a.ter - b.ter)[0];
     out.push({ cls, keep, others, cheaper: best && ter(keep) != null && best.ter < ter(keep) ? best.isin : null });
   }
   return out;

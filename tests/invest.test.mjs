@@ -110,7 +110,11 @@ test('piano di rientro: solo classi sopra obiettivo', () => {
 test('doppioni: veicolo e alternativa più economica', () => {
   const ps = [{ isin: 'A', valueCents: 1 }, { isin: 'B', valueCents: 1 }, { isin: 'S1', valueCents: 1 }, { isin: 'S2', valueCents: 1 }];
   const inst = { A: { cls: 'Mondo', ter: 0.002 }, B: { cls: 'Mondo', ter: 0.001 }, S1: { cls: 'Satellite' }, S2: { cls: 'Satellite' } };
-  assert.deepEqual(I.doubles(ps, inst, [{ cls: 'Mondo', isin: 'A' }]), [{ cls: 'Mondo', keep: 'A', others: [{ isin: 'B', ter: 0.001 }], cheaper: 'B' }]);
+  const same = { ...inst, A: { ...inst.A, index: 'X' }, B: { ...inst.B, index: 'X' } };
+  assert.deepEqual(I.doubles(ps, same, [{ cls: 'Mondo', isin: 'A' }]), [{ cls: 'Mondo', keep: 'A', others: [{ isin: 'B', ter: 0.001 }], cheaper: 'B' }]);
+  // più economico ma su un altro indice (o indice sconosciuto): non è un sostituto
+  assert.equal(I.doubles(ps, { ...same, B: { ...same.B, index: 'Y' } }, [{ cls: 'Mondo', isin: 'A' }])[0].cheaper, null);
+  assert.equal(I.doubles(ps, inst, [{ cls: 'Mondo', isin: 'A' }])[0].cheaper, null);
 });
 
 test('conviene cambiare', () => {
