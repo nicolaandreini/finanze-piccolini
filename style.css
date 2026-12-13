@@ -101,3 +101,5 @@ summary::-webkit-details-marker { display: none; }
 .hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
 .hero-split b { display: block; font-size: 1.15rem; font-weight: 700; }
 .hero-split .muted { font-size: .78rem; }
+.upload { display: block; margin: 10px 0 0; }
+.upload span { display: block; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; color: var(--primary); font-weight: 600; font-size: .95rem; cursor: pointer; }

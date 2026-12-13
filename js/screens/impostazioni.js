@@ -64,10 +64,10 @@ async function restoreFrom(file) {
   try { b = JSON.parse(await file.text()); } catch { return toast('Il file non è un JSON valido'); }
   const errs = validateBackup(b);
   if (errs.length) return alert('Backup non valido:\n' + errs.slice(0, 10).join('\n'));
-  if (!confirm(`Ripristinare ${b.tx.length} movimenti, ${b.snapshots.length} fotografie del patrimonio, ${b.accounts.length} conti?\nI dati con lo stesso id vengono sovrascritti, gli altri restano.`)) return;
+  if (!confirm(`Ripristinare ${b.tx.length} movimenti, ${b.snapshots.length} fotografie del patrimonio, ${b.accounts.length} conti${b.instruments?.length ? `, ${b.instruments.length} schede titoli` : ''}?\nI dati con lo stesso id vengono sovrascritti, gli altri restano.`)) return;
   toast('Ripristino in corso…');
   try {
-    for (const c of COLLECTIONS) await putMany(c, b[c]);
+    for (const c of COLLECTIONS) if (b[c]?.length) await putMany(c, b[c]);
     toast(`Ripristinati ${b.tx.length} movimenti`);
   } catch (e) { alert('Ripristino non completato: ' + (e.code || e.message)); }
 }

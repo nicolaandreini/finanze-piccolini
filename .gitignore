@@ -1,5 +1,6 @@
 # Dati personali: MAI su GitHub (repo pubblico)
 *.ods
+*.xlsx
 *:Zone.Identifier
 import.json
 demo-data.json

@@ -1,5 +1,5 @@
 // Stato in memoria: una Map per collezione, documenti per id (anche quelli cancellati).
-export const COLLECTIONS = ['tx', 'accounts', 'snapshots', 'recurring', 'goals', 'config'];
+export const COLLECTIONS = ['tx', 'accounts', 'snapshots', 'recurring', 'goals', 'config', 'holdings', 'instruments'];
 
 export const newState = () => Object.fromEntries(COLLECTIONS.map(c => [c, new Map()]));
 

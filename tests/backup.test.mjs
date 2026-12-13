@@ -26,3 +26,9 @@ test('validateBackup trova gli errori', () => {
   assert.equal(validateBackup({ version: 1 }).length > 0, true);
   assert.equal(validateBackup(null).length, 1);
 });
+
+test('i backup senza le collezioni nuove restano validi', () => {
+  const { holdings, instruments, ...old } = toBackup(state);
+  assert.deepEqual(validateBackup(old), []);
+  assert.equal(validateBackup({ ...old, holdings: 'x' }).length, 1);
+});

@@ -21,6 +21,7 @@ Questo file è il riferimento per chi deve fare modifiche: com'è fatta l'app, l
 | **Movimenti** | Ricerca per testo, filtri (categoria, date, importo), totale del risultato; tocca un movimento per modificarlo o eliminarlo |
 | **Analisi** | Mese / Anno / Periodo: spese per categoria e sottocategoria con la media (nel mese: media dei 6 mesi prima; in anno/periodo: media al mese), andamento mensile, anno contro anno precedente, entrate per voce |
 | **Altro → Patrimonio** | Fotografia mensile dei saldi per conto, storico e grafico |
+| **Altro → Investimenti** | Deposito titoli dal file Excel della banca: valore (prezzi live da Yahoo), dove mettere il versamento del mese rispetto all'allocazione obiettivo, volatilità e calo peggiore a 5 anni, aree e settori dentro gli ETF, ETF doppioni, costi (TER), zainetto fiscale, proiezione a 10-15 anni, scheda di ogni titolo |
 | **Altro → Magic** | Bilancio netto (vendite − acquisti) del mese, dell'anno e da sempre, grafico cumulato |
 | **Altro → Spese straordinarie** | Totale per anno ed elenco |
 | **Altro → Riepilogo del mese** | Speso, entrato, risparmiato, categorie cresciute di più, Magic, straordinarie |
@@ -57,6 +58,8 @@ js/stats.js           tutte le statistiche                         (puro, testat
 js/store.js           stato in memoria + logica di sincronizzazione (puro, testato)
 js/backup.js          backup JSON, validazione, export Excel        (testato in parte)
 js/rate.js            cambio GBP→EUR da Frankfurter/BCE, fallback offline (testato)
+js/invest.js          investimenti: lettura export banca, classi, versamento, rischio, fisco (puro, testato)
+js/prices.js          prezzi e storico da Yahoo attraverso il Worker
 js/defaults.js        categorie e conti iniziali
 js/db.js              collegamento Firebase, modalità demo, put/remove/putMany
 js/firebase-config.js configurazione pubblica del progetto Firebase
@@ -66,6 +69,7 @@ js/screens/*.js       una schermata per file (registrata con route('nome', ...))
 js/screens/common.js  pezzi condivisi: riga movimento, monogramma, grafico patrimonio
 
 tests/*.test.mjs      test (node --test)
+worker/               Cloudflare Worker "finanze-prezzi": ponte verso Yahoo Finance (solo GET /chart, cache 6 h)
 ```
 
 **Flusso dei dati:** `db.js` tiene tutto in `state` (una `Map` per collezione). Le schermate leggono con `all('tx')`, `get()`, `config()` e scrivono con `put()` / `remove()` / `putMany()`. Ogni modifica (anche dall'altro telefono) chiama `refresh()`, che ridisegna la schermata corrente al massimo una volta ogni 300 ms e mai mentre si sta scrivendo in un campo o sulla schermata "+".
@@ -81,7 +85,9 @@ Collezioni Firestore (ogni documento ha `id`, `updatedAt` in ms e `deleted`):
 | `accounts` | `{name, active, order}` |
 | `recurring` | `{desc, cents, type, cat, sub, day: 1..28, active}` |
 | `goals` | `{name, targetCents, savedCents}` |
-| `config` | un solo documento `main`: `{categories: [{name, type, icon, subs[], extraordinary?}], budgets: {categoria: cents}}` |
+| `holdings` | id = data del caricamento, `{date, cashCents, positions: [{isin, name, kind: 'azione'\|'etf'\|'etc', qty, avgPrice, price, ccy, costCents, valueCents}]}` |
+| `instruments` | id = ISIN, scheda del titolo: `{name, symbol (Yahoo), histSymbol? (ETF equivalente con storico più lungo), cls, buy?, index?, ter, sectors: {nome: frazione}, regions: {nome: frazione}}` |
+| `config` | un solo documento `main`: `{categories: [{name, type, icon, subs[], extraordinary?}], budgets: {categoria: cents}, invest?: {monthlyCents, targets: [{cls, pct, isin ('' = ETF con buy nella scheda, '-' = non si compra)}], taxLosses: [{year, cents}]}}` |
 
 - **Offline:** Firestore con cache persistente; le scritture partono quando torna la rete.
 - **Letture contenute:** all'avvio si legge dalla cache del telefono, poi dal server solo i documenti con `updatedAt` più recente (meno un giorno di margine per gli orologi dei telefoni), così le letture non crescono con lo storico.
@@ -104,6 +110,8 @@ python3 -m http.server 8765            # poi apri http://localhost:8765/?demo
 4. `git push`: GitHub Pages pubblica in circa un minuto.
 5. Sui telefoni basta riaprire l'app: con la rete carica sempre l'ultima versione (`sw.js` usa prima la rete per i file dell'app, la cache solo offline).
 
+**Worker dei prezzi** (solo se cambi `worker/index.js`): `cd worker && npx wrangler deploy` (account Cloudflare di Nicola). L'indirizzo è in `WORKER` dentro `js/prices.js`.
+
 ## 7. File solo locali (mai su GitHub)
 
 Nella cartella sul PC, esclusi da `.gitignore` perché contengono dati personali:
@@ -111,6 +119,8 @@ Nella cartella sul PC, esclusi da `.gitignore` perché contengono dati personali
 - `financial_tracking_piccolini.ods`: il vecchio foglio.
 - `tools/import_ods.py`: converte il foglio nel formato di backup dell'app (`python3 -I tools/import_ods.py financial_tracking_piccolini.ods import.json --self-test`). Il self-test confronta i totali con quelli del foglio; le correzioni manuali vanno in `tools/import_overrides.json`.
 - `import.json`, `demo-data.json`: dati importati, caricabili con *Impostazioni → Ripristina da backup*.
+- `patrimonio.xlsx` (e ogni `.xlsx`): export del deposito titoli.
+- `tools/instruments.json`: schede dei titoli (classe, simbolo Yahoo, TER, settori, aree; dati indicativi), generate da `python3 -I tools/make_instruments.py tools/instruments.json` e caricate con *Impostazioni → Ripristina da backup*. Da aggiornare circa una volta l'anno o quando compri un titolo nuovo (in alternativa: tocca il titolo in Investimenti e scegli classe e simbolo).
 - `docs/superpowers/`: documento di progetto e piano di lavoro originali.
 
 ## 8. Problemi già risolti (da non reintrodurre)
@@ -135,4 +145,5 @@ Nella cartella sul PC, esclusi da `.gitignore` perché contengono dati personali
 - Più valute oltre a £ (stesso schema di `gbpCents`/`rate`).
 - Notifica a fine mese con il riepilogo.
 - Grafico del patrimonio per conto (oggi solo totale).
+- Investimenti: storico ricostruito dalle operazioni, investimenti di Marti, aggiornare da solo Patrimonio → "Investimenti Nino" dopo il caricamento del file.
 - Collegamento a Cardmarket per importare le vendite Magic.

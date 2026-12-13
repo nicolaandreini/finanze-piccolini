@@ -1,0 +1,5 @@
+name = "finanze-prezzi"
+main = "index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true   # indirizzo pubblico finanze-prezzi.<account>.workers.dev, usato da js/prices.js
+preview_urls = false
