@@ -375,9 +375,9 @@ export function weightedSri(positions, inst) {
 const sqErr = (positions, inst, bench) => ['countries', 'sectors']
   .reduce((s, k) => s + deviations(equityMix(positions, inst, k), bench[k]).reduce((a, d) => a + d.diff ** 2, 0), 0);
 
-// Quale ETF da comprare (non Satellite) rende il portafoglio più simile al mercato col prossimo versamento.
+// Quale ETF da comprare (non Satellite, con azioni dentro) rende il portafoglio più simile al mercato col prossimo versamento.
 export function bestContribution({ positions, inst, bench, targets, amountCents }) {
-  return targets.filter(t => t.isin && t.cls !== 'Satellite')
+  return targets.filter(t => t.isin && t.cls !== 'Satellite' && equityMix([{ isin: t.isin, valueCents: 1 }], inst, 'countries').length)
     .map(t => ({ isin: t.isin, cls: t.cls, score: sqErr([...positions, { isin: t.isin, valueCents: amountCents }], inst, bench) }))
     .sort((a, b) => a.score - b.score);
 }

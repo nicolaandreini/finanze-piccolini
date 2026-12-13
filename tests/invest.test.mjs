@@ -242,7 +242,7 @@ test('diagnosi: soglie ai bordi e portafoglio senza azioni', () => {
 
 test('miglior versamento per l\'omogeneità', () => {
   const P = [pos('W1', 6000), pos('T', 2000), pos('E', 500)];
-  const targets = [{ cls: 'Mondo', pct: 60, isin: 'W1' }, { cls: 'Emergenti', pct: 10, isin: 'E' }, { cls: 'Satellite', pct: 15, isin: 'T' }, { cls: 'Oro', pct: 10, isin: '' }];
+  const targets = [{ cls: 'Mondo', pct: 60, isin: 'W1' }, { cls: 'Emergenti', pct: 10, isin: 'E' }, { cls: 'Satellite', pct: 15, isin: 'T' }, { cls: 'Oro', pct: 10, isin: 'G' }]; // l'oro non cambia la parte in azioni: escluso
   const b = I.bestContribution({ positions: P, inst: EX, bench: BENCH, targets, amountCents: 1000 });
   assert.deepEqual(b.map(x => x.isin), ['E', 'W1']);
   assert.ok(b[0].score < b[1].score);
