@@ -172,3 +172,78 @@ test('confronto: solo le settimane presenti in entrambe le serie', () => {
   assert.deepEqual(r, { mine: [{ week: 2, cents: 110 }, { week: 3, cents: 120 }], bench: [{ week: 2, cents: 50 }, { week: 3, cents: 55 }] });
   assert.deepEqual(I.alignSeries(mine, new Map()), { mine: [], bench: [] });
 });
+
+// --- Esposizione (dati inventati) ---
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg}: ${a} ≠ ${b}`);
+const EX = {
+  W1: { cls: 'Mondo', index: 'Idx A', sri: 4, countries: { USA: 0.7, Italia: 0.3 }, regions: { USA: 0.7, Europa: 0.3 },
+    sectors: { Tech: 0.6, Banche: 0.4 }, holdings: { Alfa: 0.1, Beta: 0.05 } },
+  W2: { cls: 'Mondo', index: 'Idx A', sri: 4, countries: { USA: 0.7, Italia: 0.3 }, regions: { USA: 0.7, Europa: 0.3 },
+    sectors: { Tech: 0.6, Banche: 0.4 }, holdings: { Alfa: 0.1, Beta: 0.05 } },
+  T: { cls: 'Satellite', index: 'Idx T', sri: 6, countries: { USA: 1 }, regions: { USA: 1 }, sectors: { Tech: 1 },
+    holdings: { Alfa: 0.2, Gamma: 0.1 }, holdingsFull: true },
+  E: { cls: 'Emergenti', index: 'Idx E', sri: 5, countries: { India: 1 }, regions: { India: 1 }, sectors: { Banche: 1 }, holdings: { Delta: 0.1 } },
+  G: { cls: 'Oro', sri: 4, countries: { Oro: 1 }, regions: { Oro: 1 }, sectors: { Oro: 1 } },
+  S: { cls: 'Satellite', countries: { USA: 1 }, regions: { USA: 1 }, sectors: { Tech: 1 }, holdings: { Alfa: 1 } },
+};
+const pos = (isin, valueCents, kind = 'etf') => ({ isin, valueCents, kind, qty: 1, costCents: valueCents });
+const BENCH = { countries: { USA: 0.6, Italia: 0.1, India: 0.3 }, sectors: { Tech: 0.5, Banche: 0.5 }, regions: { USA: 0.6, Europa: 0.1, India: 0.3 } };
+
+test('esposizione: parte azionaria, scarti, valute', () => {
+  const P = [pos('W1', 6000), pos('G', 2000), pos('T', 2000)];
+  const m = Object.fromEntries(I.equityMix(P, EX, 'countries').map(x => [x.name, x.weight]));
+  near(m.USA, (6000 * 0.7 + 2000) / 8000, 'USA'); near(m.Italia, 1800 / 8000, 'Italia');
+  assert.equal(m.Oro, undefined);
+  assert.equal(I.equityMix([pos('ZZ', 100)], EX, 'countries')[0].name, 'Non noto');
+  assert.deepEqual(I.equityMix([pos('G', 100)], EX, 'countries'), []);
+  const d = I.deviations([{ name: 'USA', weight: 0.8 }, { name: 'Non noto', weight: 0.2 }], BENCH.countries);
+  assert.deepEqual(d.map(x => x.name), ['USA', 'India', 'Italia']); // "Non noto" escluso e pesi riportati a 1
+  near(d[0].diff, 0.4, 'diff USA');
+  assert.deepEqual(I.deviations([{ name: 'Non noto', weight: 1 }], BENCH.countries), []);
+  const c = Object.fromEntries(I.toCurrency([{ name: 'USA', weight: 0.5 }, { name: 'Europa', weight: 0.3 }, { name: 'India', weight: 0.2 }]).map(x => [x.name, x.weight]));
+  assert.deepEqual(c, { Dollaro: 0.5, Euro: 0.3, Emergenti: 0.2 });
+});
+
+test('esposizione: titoli sommati, sovrapposizioni, rischio KID', () => {
+  const P = [pos('W1', 5000), pos('T', 2000), pos('S', 1000, 'azione'), pos('G', 2000)];
+  const f = I.firmLookThrough(P, EX);
+  assert.equal(f.rows[0].name, 'Alfa');
+  near(f.rows[0].weight, (500 + 400 + 1000) / 10000, 'Alfa');
+  assert.deepEqual(f.rows[0].via, ['W1', 'T', 'S']);
+  near(f.covered, (750 + 600 + 1000) / 10000, 'coperto');
+  const o = I.etfOverlaps([pos('W1', 1), pos('W2', 1), pos('T', 1), pos('E', 1), pos('S', 1, 'azione')], EX);
+  assert.deepEqual(o.map(x => [x.a, x.b]), [['W1', 'T'], ['W2', 'T']]);
+  near(o[0].overlap, 0.1, 'min Alfa'); assert.equal(o[0].partial, true);
+  const r = I.weightedSri([pos('W1', 6000), pos('T', 2000), pos('S', 2000)], EX);
+  near(r.avg, (4 * 6000 + 6 * 2000) / 8000, 'media'); near(r.dist[4], 0.6, 'dist 4'); near(r.unknownWeight, 0.2, 'ignoto');
+  assert.equal(I.weightedSri([pos('S', 1)], EX).avg, null);
+});
+
+test('diagnosi: soglie ai bordi e portafoglio senza azioni', () => {
+  const diag = I.withDefaults({}).diag;
+  assert.deepEqual(diag, { firm: [5, 8], dev: [5, 10] });
+  assert.deepEqual(I.withDefaults({ diag: { firm: [4, 9] } }).diag, { firm: [4, 9], dev: [5, 10] });
+  const lv = (P, inst, b = BENCH) => Object.fromEntries(I.diagnose({ positions: P, inst, bench: b, diag }).map(x => [x.key, x.level]));
+  const one = w => ({ A: { cls: 'Mondo', countries: { USA: 1 }, regions: { USA: 1 }, sectors: { Tech: 1 }, holdings: { Alfa: w } } });
+  const flat = { countries: { USA: 1 }, sectors: { Tech: 1 }, regions: { USA: 1 } };
+  assert.equal(lv([pos('A', 100)], one(0.05), flat).aziende, 'ok');
+  assert.equal(lv([pos('A', 100)], one(0.051), flat).aziende, 'warn');
+  assert.equal(lv([pos('A', 100)], one(0.081), flat).aziende, 'bad');
+  assert.equal(lv([pos('A', 100)], one(0.01), { countries: { USA: 0.949, Italia: 0.051 }, sectors: { Tech: 1 }, regions: { USA: 1 } }).paesi, 'warn');
+  assert.equal(lv([pos('A', 100)], one(0.01), { countries: { USA: 0.899, Italia: 0.101 }, sectors: { Tech: 1 }, regions: { USA: 1 } }).paesi, 'bad');
+  const ov = { X: { holdings: { Alfa: 0.3 } }, Y: { holdings: { Alfa: 0.5 } } };
+  assert.equal(lv([pos('X', 1000), pos('Y', 1000)], ov).sovrapposizioni, 'warn');
+  const crumbs = [pos('A', 10000), pos('B', 50), pos('C', 50), pos('D', 50)];
+  assert.equal(lv(crumbs, one(0.01), flat).briciole, 'warn');
+  const d = I.diagnose({ positions: crumbs, inst: one(0.01), bench: flat, diag }).find(x => x.key === 'briciole');
+  assert.equal(d.worst.count, 3);
+  assert.deepEqual(new Set(Object.values(lv([pos('G', 100)], EX))), new Set(['ok']));
+});
+
+test('miglior versamento per l\'omogeneità', () => {
+  const P = [pos('W1', 6000), pos('T', 2000), pos('E', 500)];
+  const targets = [{ cls: 'Mondo', pct: 60, isin: 'W1' }, { cls: 'Emergenti', pct: 10, isin: 'E' }, { cls: 'Satellite', pct: 15, isin: 'T' }, { cls: 'Oro', pct: 10, isin: '' }];
+  const b = I.bestContribution({ positions: P, inst: EX, bench: BENCH, targets, amountCents: 1000 });
+  assert.deepEqual(b.map(x => x.isin), ['E', 'W1']);
+  assert.ok(b[0].score < b[1].score);
+});

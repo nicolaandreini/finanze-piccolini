@@ -10,9 +10,11 @@ export const DEFAULT_INVEST = {
   bandPct: 5, // soglia di tolleranza in punti percentuali
   feeCents: 500, // commissione per ordine
   proj: { monthlyCents: null, years: 15, rate: 0.06, raisePct: 0, inflation: 0.02, tax: true, ter: true, real: false, goalCents: 0 },
+  diag: { firm: [5, 8], dev: [5, 10] }, // soglie giallo/rosso: peso di un'azienda (%), scarto dal mercato (punti)
 };
 // Config salvata + default; `proj` unito campo per campo (config vecchie non ce l'hanno).
-export const withDefaults = saved => ({ ...DEFAULT_INVEST, ...saved, proj: { ...DEFAULT_INVEST.proj, ...saved?.proj } });
+export const withDefaults = saved => ({ ...DEFAULT_INVEST, ...saved, proj: { ...DEFAULT_INVEST.proj, ...saved?.proj },
+  diag: { ...DEFAULT_INVEST.diag, ...saved?.diag } });
 
 // "1.225,9" → 1225.9 · "41,9 $" → 41.9 · 8560.14 → 8560.14 · "-" → null
 export function num(v) {
@@ -294,4 +296,108 @@ export function periodStats(series, weeks) {
 export function alignSeries(series, bench) {
   const mine = series.filter(s => bench.has(s.week));
   return { mine, bench: mine.map(s => ({ week: s.week, cents: bench.get(s.week) })) };
+}
+
+// --- Esposizione: quanto il portafoglio è omogeneo rispetto al mercato (bench = {countries, sectors, regions}) ---
+const NON_EQUITY = new Set(['Oro', 'Obbligazioni']);
+const toMix = (m, t) => [...m].map(([name, c]) => ({ name, weight: c / t })).sort((a, b) => b.weight - a.weight);
+
+// Come lookThrough, ma solo la parte in azioni (oro e obbligazioni fuori), riportata a 1.
+export function equityMix(positions, inst, key) {
+  const m = new Map();
+  for (const p of positions) {
+    for (const [k, f] of Object.entries(inst[p.isin]?.[key] || { 'Non noto': 1 })) {
+      if (!NON_EQUITY.has(k)) m.set(k, (m.get(k) || 0) + p.valueCents * f);
+    }
+  }
+  const t = [...m.values()].reduce((a, c) => a + c, 0);
+  return t ? toMix(m, t) : [];
+}
+
+export const toCurrency = regionMix => {
+  const m = new Map();
+  for (const r of regionMix) { const c = REGION_CCY[r.name] || 'Non nota'; m.set(c, (m.get(c) || 0) + r.weight); }
+  return toMix(m, 1);
+};
+
+// Scarti dal mercato sulla parte nota (senza "Non noto", riportata a 1), dal più grande.
+export function deviations(mix, bench) {
+  const known = mix.filter(x => x.name !== 'Non noto'), t = known.reduce((a, x) => a + x.weight, 0);
+  if (!t) return [];
+  const mine = Object.fromEntries(known.map(x => [x.name, x.weight / t]));
+  return [...new Set([...Object.keys(mine), ...Object.keys(bench)])]
+    .map(name => ({ name, mine: mine[name] || 0, bench: bench[name] || 0, diff: (mine[name] || 0) - (bench[name] || 0) }))
+    .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+}
+
+// Singole aziende sommando ETF e azioni dirette, sul portafoglio intero. covered = quota coperta dai titoli noti.
+export function firmLookThrough(positions, inst) {
+  const m = new Map(), t = total(positions) || 1;
+  let covered = 0;
+  for (const p of positions) {
+    for (const [name, f] of Object.entries(inst[p.isin]?.holdings || {})) {
+      const r = m.get(name) || { name, weight: 0, via: [] };
+      r.weight += (p.valueCents * f) / t;
+      r.via.push(p.isin);
+      m.set(name, r);
+      covered += (p.valueCents * f) / t;
+    }
+  }
+  return { rows: [...m.values()].sort((a, b) => b.weight - a.weight), covered };
+}
+
+// Coppie di ETF (indici diversi): somma dei pesi minimi dei titoli in comune. partial = elenco titoli incompleto.
+export function etfOverlaps(positions, inst) {
+  const etf = positions.filter(p => p.kind !== 'azione' && inst[p.isin]?.holdings);
+  const out = [];
+  etf.forEach((a, i) => etf.slice(i + 1).forEach(b => {
+    const A = inst[a.isin], B = inst[b.isin];
+    if (A.index && A.index === B.index) return; // stesso indice: lo dice già "Semplifica doppioni"
+    const overlap = Object.entries(A.holdings).reduce((s, [n, w]) => s + Math.min(w, B.holdings[n] || 0), 0);
+    if (overlap > 0) out.push({ a: a.isin, b: b.isin, overlap, partial: !(A.holdingsFull && B.holdingsFull) });
+  }));
+  return out.sort((x, y) => y.overlap - x.overlap);
+}
+
+// Indicatore di rischio dei KID (1-7) pesato per valore; dist e unknownWeight sul portafoglio intero.
+export function weightedSri(positions, inst) {
+  const t = total(positions) || 1, dist = {};
+  let sum = 0, known = 0;
+  for (const p of positions) {
+    const r = inst[p.isin]?.sri;
+    if (!r) continue;
+    dist[r] = (dist[r] || 0) + p.valueCents / t;
+    sum += r * p.valueCents; known += p.valueCents;
+  }
+  return { avg: known ? sum / known : null, dist, unknownWeight: 1 - known / t };
+}
+
+const sqErr = (positions, inst, bench) => ['countries', 'sectors']
+  .reduce((s, k) => s + deviations(equityMix(positions, inst, k), bench[k]).reduce((a, d) => a + d.diff ** 2, 0), 0);
+
+// Quale ETF da comprare (non Satellite) rende il portafoglio più simile al mercato col prossimo versamento.
+export function bestContribution({ positions, inst, bench, targets, amountCents }) {
+  return targets.filter(t => t.isin && t.cls !== 'Satellite')
+    .map(t => ({ isin: t.isin, cls: t.cls, score: sqErr([...positions, { isin: t.isin, valueCents: amountCents }], inst, bench) }))
+    .sort((a, b) => a.score - b.score);
+}
+
+export const OVERLAP = [0.3, 0.5], CRUMB = 0.01, CRUMBS = [3, 8];
+const level = (x, [warn, bad], strict = true) => (strict ? (x > bad ? 'bad' : x > warn ? 'warn' : 'ok') : (x >= bad ? 'bad' : x >= warn ? 'warn' : 'ok'));
+
+// Sei controlli col semaforo. diag = {firm: [%, %], dev: [punti, punti]}.
+export function diagnose({ positions, inst, bench, diag }) {
+  const pts = ([a, b]) => [a / 100 + 1e-9, b / 100 + 1e-9]; // 5 punti = 0,05 esatto: ancora verde
+  const dev = (mix, b) => deviations(mix, b)[0];
+  const devCheck = (key, d) => ({ key, level: d ? level(Math.abs(d.diff), pts(diag.dev)) : 'ok', worst: d || null });
+  const firm = firmLookThrough(positions, inst).rows[0], ov = etfOverlaps(positions, inst)[0];
+  const t = total(positions) || 1, crumbs = positions.filter(p => p.valueCents / t < CRUMB);
+  return [
+    { key: 'aziende', level: firm ? level(firm.weight, pts(diag.firm)) : 'ok', worst: firm || null },
+    devCheck('paesi', dev(equityMix(positions, inst, 'countries'), bench.countries)),
+    devCheck('settori', dev(equityMix(positions, inst, 'sectors'), bench.sectors)),
+    devCheck('valute', dev(toCurrency(equityMix(positions, inst, 'regions')), Object.fromEntries(toCurrency(Object.entries(bench.regions).map(([name, weight]) => ({ name, weight }))).map(x => [x.name, x.weight])))),
+    { key: 'sovrapposizioni', level: ov ? level(ov.overlap, OVERLAP, false) : 'ok', worst: ov || null },
+    { key: 'briciole', level: level(crumbs.length, CRUMBS, false), worst: { count: crumbs.length, isins: crumbs.map(p => p.isin) } },
+  ];
 }
