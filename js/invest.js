@@ -349,10 +349,13 @@ export function firmLookThrough(positions, inst) {
 // Coppie di ETF (indici diversi): somma dei pesi minimi dei titoli in comune. partial = elenco titoli incompleto.
 export function etfOverlaps(positions, inst) {
   const etf = positions.filter(p => p.kind !== 'azione' && inst[p.isin]?.holdings);
-  const out = [];
+  const out = [], seen = new Set();
   etf.forEach((a, i) => etf.slice(i + 1).forEach(b => {
     const A = inst[a.isin], B = inst[b.isin];
     if (A.index && A.index === B.index) return; // stesso indice: lo dice già "Semplifica doppioni"
+    const key = [A.index || a.isin, B.index || b.isin].sort().join('|'); // una coppia per indice, non per ogni ETF che lo replica
+    if (seen.has(key)) return;
+    seen.add(key);
     const overlap = Object.entries(A.holdings).reduce((s, [n, w]) => s + Math.min(w, B.holdings[n] || 0), 0);
     if (overlap > 0) out.push({ a: a.isin, b: b.isin, overlap, partial: !(A.holdingsFull && B.holdingsFull) });
   }));

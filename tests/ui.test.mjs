@@ -23,3 +23,11 @@ test('ogni tasto ? ha la sua spiegazione', async () => {
   for (const k of used) assert.ok(HELP[k]?.title && HELP[k]?.what && HELP[k]?.data, `manca la spiegazione di "${k}"`);
   for (const k of Object.keys(HELP)) assert.ok(used.has(k), `spiegazione "${k}" senza tasto ?`);
 });
+
+test('linguetta Esposizione dopo Panoramica, che non mostra più aree/settori/valute', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync('js/screens/investimenti.js', 'utf8'), /\['panoramica', 'Panoramica', panoramica\], \['esposizione', 'Esposizione', esposizione\]/);
+  assert.doesNotMatch(readFileSync('js/screens/inv-panoramica.js', 'utf8'), /lookThrough|currencyExposure/);
+  const { HELP } = await import('../js/help-invest.js');
+  for (const k of ['diagnosi', 'cosa-fare', 'titoli', 'paesi', 'sovrapposizioni', 'rischio-kid']) assert.ok(HELP[k], k);
+});

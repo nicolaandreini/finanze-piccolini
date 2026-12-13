@@ -8,11 +8,12 @@ import { XLSX_URL } from '../backup.js';
 import * as I from '../invest.js';
 import { help, showHelp, pct1, invest, saveInvest } from './inv-common.js';
 import * as panoramica from './inv-panoramica.js';
+import * as esposizione from './inv-esposizione.js';
 import * as ribilancia from './inv-ribilancia.js';
 import * as costi from './inv-costi.js';
 import * as futuro from './inv-futuro.js';
 
-const TABS = [['panoramica', 'Panoramica', panoramica], ['ribilancia', 'Ribilancia', ribilancia], ['costi', 'Costi', costi], ['futuro', 'Futuro', futuro]];
+const TABS = [['panoramica', 'Panoramica', panoramica], ['esposizione', 'Esposizione', esposizione], ['ribilancia', 'Ribilancia', ribilancia], ['costi', 'Costi', costi], ['futuro', 'Futuro', futuro]];
 let market = null, loading = false; // prezzi live: caricati una volta, poi ridisegno
 
 async function importFile(file) {

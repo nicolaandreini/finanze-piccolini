@@ -1,10 +1,11 @@
-// Linguetta Panoramica: confronto con MSCI World, andamento reale, valute, rischio, aree, settori, posizioni, storico.
+// Linguetta Panoramica: riga della diagnosi, confronto con MSCI World, andamento reale, rischio, posizioni, storico.
 import { esc, sheet, chart, css, dateIt, $, $$ } from '../ui.js';
 import { put } from '../db.js';
 import { formatEuro } from '../money.js';
 import { signed } from './common.js';
 import * as I from '../invest.js';
-import { title, bars, pct1, euro0 } from './inv-common.js';
+import { title, pct1, euro0 } from './inv-common.js';
+import { diagnosis } from './inv-esposizione.js';
 
 function editInstrument(p, ctx) {
   const i = ctx.inst[p.isin] || {};
@@ -57,7 +58,10 @@ function drawCompare(el, ctx) {
 
 export function html(ctx) {
   const { P, inst, tot, snaps, risk, stats, loading, nameOf } = ctx;
+  const warn = diagnosis(ctx).filter(c => c.level !== 'ok').length;
   return `
+    <a class="card item" href="#investimenti?t=esposizione"><span class="dot ${warn ? 'warn' : 'ok'}" aria-hidden="true"></span>
+      <span class="grow">Diagnosi: ${warn ? `${warn} ${warn === 1 ? 'avviso' : 'avvisi'}` : 'portafoglio omogeneo'}</span><span class="muted">Esposizione →</span></a>
     ${title('Confronto con MSCI World', 'confronto')}
     <div class="card"><div class="pills" style="margin:0 0 6px">${[1, 3, 5].map(y => `<button data-years="${y}" class="${y === years ? 'on' : ''}">${y} ${y === 1 ? 'anno' : 'anni'}</button>`).join('')}</div>
       <div data-compare-box>${compareBody(ctx)}</div></div>
@@ -65,9 +69,6 @@ export function html(ctx) {
     ${title('Andamento reale', 'andamento', '<span class="muted">dai file della banca</span>')}
     <div class="card">${snaps.length > 1 ? '<div class="chart-box" style="height:160px"><canvas data-history></canvas></div>'
       : '<p class="muted">Servono almeno due caricamenti del file banca: carica il prossimo export tra qualche settimana.</p>'}</div>
-
-    ${title('Valute', 'valute', '<span class="muted">stima</span>')}
-    <div class="card list">${bars(I.currencyExposure(P, inst))}</div>
 
     ${title('Rischio', 'rischio', '<span class="muted">portafoglio di oggi, 5 anni</span>')}
     <div class="card">${stats ? `<div class="hero-split" style="border:0;margin:0;padding:0">
@@ -77,11 +78,6 @@ export function html(ctx) {
       <p class="muted" style="margin:6px 0 0">Come sarebbe andato il portafoglio di oggi negli ultimi anni.${risk.missing ? ` ${risk.missing} titoli senza storico (contati fermi).` : ''}
         In un anno brutto (circa 1 su 20) può perdere intorno a ${euro0(Math.round(tot * stats.vol * 1.65 / 100000) * 100000)}: con 8-15 anni davanti si aspetta.</p>`
       : `<p class="muted">${loading ? 'Scarico lo storico dei prezzi…' : 'Storico non disponibile (serve la rete e le schede dei titoli).'}</p>`}</div>
-
-    ${title('Aree geografiche', 'aree', '<span class="muted">dentro gli ETF</span>')}
-    <div class="card list">${bars(I.lookThrough(P, inst, 'regions').slice(0, 8))}</div>
-    ${title('Settori', 'settori', '<span class="muted">dentro gli ETF</span>')}
-    <div class="card list">${bars(I.lookThrough(P, inst, 'sectors').slice(0, 8))}</div>
 
     ${title('Posizioni', 'posizioni', `<span class="muted">${P.length} titoli</span>`)}
     <div class="card list">${P.map(p => `<a class="item" data-isin="${esc(p.isin)}"><span class="grow"><div class="ellipsis">${esc(nameOf(p.isin))}</div>

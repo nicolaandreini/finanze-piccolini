@@ -212,7 +212,7 @@ test('esposizione: titoli sommati, sovrapposizioni, rischio KID', () => {
   assert.deepEqual(f.rows[0].via, ['W1', 'T', 'S']);
   near(f.covered, (750 + 600 + 1000) / 10000, 'coperto');
   const o = I.etfOverlaps([pos('W1', 1), pos('W2', 1), pos('T', 1), pos('E', 1), pos('S', 1, 'azione')], EX);
-  assert.deepEqual(o.map(x => [x.a, x.b]), [['W1', 'T'], ['W2', 'T']]);
+  assert.deepEqual(o.map(x => [x.a, x.b]), [['W1', 'T']]); // W2 replica lo stesso indice di W1: la coppia compare una volta
   near(o[0].overlap, 0.1, 'min Alfa'); assert.equal(o[0].partial, true);
   const r = I.weightedSri([pos('W1', 6000), pos('T', 2000), pos('S', 2000)], EX);
   near(r.avg, (4 * 6000 + 6 * 2000) / 8000, 'media'); near(r.dist[4], 0.6, 'dist 4'); near(r.unknownWeight, 0.2, 'ignoto');
