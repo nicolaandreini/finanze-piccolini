@@ -7,6 +7,7 @@ demo-data.json
 tools/import_overrides.json
 # strumenti
 node_modules/
+.wrangler/
 .superpowers/
 __pycache__/
 # Documenti e importatore: contengono cifre personali, restano solo in locale

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const tracked = execSync('git ls-files', { encoding: 'utf8' }).trim().split('\n');
 
 test('il repo pubblico non contiene dati personali', () => {
-  const bad = tracked.filter(f => /\.(ods|xlsx)$|Zone\.Identifier|^docs\/|^tools\/|import\.json|demo-data\.json/.test(f));
+  const bad = tracked.filter(f => /\.(ods|xlsx)$|\.wrangler\/|Zone\.Identifier|^docs\/|^tools\/|import\.json|demo-data\.json/.test(f));
   assert.deepEqual(bad, []);
   for (const f of tracked.filter(f => /\.(js|mjs|md|html|py|json)$/.test(f) && f !== 'tests/privacy.test.mjs')) {
     assert.doesNotMatch(readFileSync(f, 'utf8'), /maurizio|unifi|13933700|139\.337|109\.201/i, f);
