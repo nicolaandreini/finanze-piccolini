@@ -58,10 +58,10 @@ function drawCompare(el, ctx) {
 
 export function html(ctx) {
   const { P, inst, tot, snaps, risk, stats, loading, nameOf } = ctx;
-  const warn = diagnosis(ctx).filter(c => c.level !== 'ok').length;
+  const checks = diagnosis(ctx), warn = checks?.filter(c => c.level !== 'ok').length;
   return `
-    <a class="card item" href="#investimenti?t=esposizione"><span class="dot ${warn ? 'warn' : 'ok'}" aria-hidden="true"></span>
-      <span class="grow">Diagnosi: ${warn ? `${warn} ${warn === 1 ? 'avviso' : 'avvisi'}` : 'portafoglio omogeneo'}</span><span class="muted">Esposizione →</span></a>
+    <a class="card item" href="#investimenti?t=esposizione"><span class="dot ${warn !== 0 ? 'warn' : 'ok'}" aria-hidden="true"></span>
+      <span class="grow">Diagnosi: ${!checks ? 'servono le schede nuove' : warn ? `${warn} ${warn === 1 ? 'avviso' : 'avvisi'}` : 'portafoglio omogeneo'}</span><span class="muted">Esposizione →</span></a>
     ${title('Confronto con MSCI World', 'confronto')}
     <div class="card"><div class="pills" style="margin:0 0 6px">${[1, 3, 5].map(y => `<button data-years="${y}" class="${y === years ? 'on' : ''}">${y} ${y === 1 ? 'anno' : 'anni'}</button>`).join('')}</div>
       <div data-compare-box>${compareBody(ctx)}</div></div>

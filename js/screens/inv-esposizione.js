@@ -10,7 +10,9 @@ const DOT = { ok: 'tutto bene', warn: 'attenzione', bad: 'squilibrio' };
 const pts = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(1).replace('.', ',')}`;
 const list = names => names.slice(0, 3).map(esc).join(', ') + (names.length > 3 ? '…' : '');
 
-export const diagnosis = ({ P, inst, inv }) => I.diagnose({ positions: P, inst, bench: ACWI, diag: inv.diag });
+// null = le schede non hanno ancora paesi e titoli (versione vecchia): meglio nessuna diagnosi che una falsa.
+export const diagnosis = ({ P, inst, inv }) => (P.some(p => inst[p.isin]?.countries) ? I.diagnose({ positions: P, inst, bench: ACWI, diag: inv.diag }) : null);
+export const NO_DATA = 'Le schede dei titoli non hanno ancora paesi, settori e titoli contenuti: carica tools/instruments.json da Impostazioni → Ripristina backup (le spese non vengono toccate).';
 const benchCcy = () => Object.fromEntries(I.toCurrency(Object.entries(ACWI.regions).map(([name, weight]) => ({ name, weight }))).map(x => [x.name, x.weight]));
 
 function phrase(c, nameOf) {
@@ -63,6 +65,7 @@ function dbars(devs) {
 export function html(ctx) {
   const { P, inst, nameOf } = ctx;
   const checks = diagnosis(ctx);
+  if (!checks) return `${title('Diagnosi', 'diagnosi')}<div class="card"><p>${NO_DATA}</p></div>`;
   const firms = I.firmLookThrough(P, inst), top = firms.rows.slice(0, 15), fmax = top[0]?.weight || 1;
   const ov = I.etfOverlaps(P, inst).slice(0, 8), sri = I.weightedSri(P, inst);
   const dates = P.map(p => inst[p.isin]?.asOf).filter(Boolean).sort(), oldest = dates[0];
