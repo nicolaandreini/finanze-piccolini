@@ -161,3 +161,10 @@ test('statistiche del periodo ribasate a 100', () => {
   assert.equal(p.base.length, 52); assert.equal(p.base[0].v, 100); assert.ok(p.cagr > 0.6 && p.cagr < 0.7);
   assert.equal(I.periodStats(s.slice(0, 5), 52), null);
 });
+
+test('confronto: solo le settimane presenti in entrambe le serie', () => {
+  const mine = [{ week: 1, cents: 100 }, { week: 2, cents: 110 }, { week: 3, cents: 120 }];
+  const r = I.alignSeries(mine, new Map([[2, 50], [3, 55], [4, 60]]));
+  assert.deepEqual(r, { mine: [{ week: 2, cents: 110 }, { week: 3, cents: 120 }], bench: [{ week: 2, cents: 50 }, { week: 3, cents: 55 }] });
+  assert.deepEqual(I.alignSeries(mine, new Map()), { mine: [], bench: [] });
+});

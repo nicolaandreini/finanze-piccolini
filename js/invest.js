@@ -288,3 +288,9 @@ export function periodStats(series, weeks) {
   const first = s[0].cents, last = s.at(-1).cents;
   return { base: s.map(x => ({ week: x.week, v: (x.cents / first) * 100 })), cagr: (last / first) ** (52 / (s.length - 1)) - 1, ...riskStats(s.map(x => x.cents)) };
 }
+
+// Portafoglio [{week, cents}] e benchmark (Map settimana → €) sulle sole settimane in comune.
+export function alignSeries(series, bench) {
+  const mine = series.filter(s => bench.has(s.week));
+  return { mine, bench: mine.map(s => ({ week: s.week, cents: bench.get(s.week) })) };
+}
