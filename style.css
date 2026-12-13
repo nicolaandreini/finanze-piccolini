@@ -41,7 +41,8 @@ a { color: var(--link); text-decoration: none; }
   flex: none; font-size: .8rem; font-weight: 700; letter-spacing: .02em; }
 .item b, .item > span:last-child { font-weight: 600; white-space: nowrap; }
 
-.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 6px; position: relative; }
+.bar > b { position: absolute; top: 0; height: 100%; border-left: 2px solid var(--text); border-right: 2px solid var(--text); opacity: .35; } /* zona obiettivo ± soglia */
 .bar > i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
 .bar.warn > i { background: var(--warn); } .bar.over > i { background: var(--over); }
 .tag { display: inline-block; font-size: .7rem; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--primary-soft); color: var(--primary); vertical-align: 1px; }

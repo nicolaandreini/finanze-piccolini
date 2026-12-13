@@ -1,13 +1,12 @@
 // Investimenti: riquadro del valore, linguette e dati comuni; ogni linguetta sta in inv-<nome>.js.
-import { route, esc, sheet, toast, today, dateIt, refresh, go } from '../ui.js';
+import { route, toast, today, dateIt, refresh, go } from '../ui.js';
 import { all, put } from '../db.js';
 import { formatEuro } from '../money.js';
 import { signed } from './common.js';
 import { loadMarket } from '../prices.js';
 import { XLSX_URL } from '../backup.js';
-import { HELP } from '../help-invest.js';
 import * as I from '../invest.js';
-import { help, pct1, invest, saveInvest } from './inv-common.js';
+import { help, showHelp, pct1, invest, saveInvest } from './inv-common.js';
 import * as panoramica from './inv-panoramica.js';
 import * as ribilancia from './inv-ribilancia.js';
 import * as costi from './inv-costi.js';
@@ -32,11 +31,8 @@ route('investimenti', (el, q) => {
   const upload = `<label class="upload"><input type="file" accept=".xlsx,.xls" data-file hidden><span>Carica file banca</span></label>`;
   el.addEventListener('change', e => { if (e.target.matches('[data-file]') && e.target.files[0]) importFile(e.target.files[0]); });
   el.addEventListener('click', e => {
-    const h = e.target.closest('[data-help]'), t = e.target.closest('[data-tab]');
-    if (h) {
-      const x = HELP[h.dataset.help];
-      sheet(`<h1>${esc(x.title)}</h1><h2>Cos'è</h2><p>${esc(x.what)}</p><h2>Da dove vengono i dati</h2><p class="muted">${esc(x.data)}</p>`);
-    } else if (t) go(`#investimenti?t=${t.dataset.tab}`);
+    const t = e.target.closest('[data-tab]');
+    if (!showHelp(e) && t) go(`#investimenti?t=${t.dataset.tab}`);
   });
   if (!last) {
     el.innerHTML = `<h1>Investimenti</h1><div class="card"><p>Carica l'export del deposito titoli (il file Excel della banca con ISIN, quantità e prezzi).</p>${upload}</div>`;
