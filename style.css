@@ -98,6 +98,10 @@ summary::-webkit-details-marker { display: none; }
 .chart-box.hero-chart { height: 180px; margin: 10px -6px 0; }
 .section-title { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 4px 8px; }
 .section-title h2 { margin: 0; }
+.help { width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: .72rem; line-height: 1; color: var(--muted); margin-left: 4px; vertical-align: middle; position: relative; }
+.help::after { content: ''; position: absolute; inset: -6px; } /* area di tocco 34 px */
+.seg.tabs { margin: 4px 0 6px; }
+.seg.tabs button { font-size: .85rem; padding: 8px 4px; }
 .hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid var(--line); }
 .hero-split b { display: block; font-size: 1.15rem; font-weight: 700; }
 .hero-split .muted { font-size: .78rem; }

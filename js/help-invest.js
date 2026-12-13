@@ -1,0 +1,50 @@
+// Testi dei tasti ? della sezione Investimenti: cos'è ogni blocco e da dove vengono i numeri.
+const FILE = 'il file del deposito titoli che carichi dalla banca (quantità, prezzo medio fiscale, valore di carico)';
+const YAHOO = 'Yahoo Finance, letto attraverso il nostro piccolo server (Cloudflare Worker) che tiene i dati in memoria per 6 ore. Prezzi in dollari convertiti in euro con il cambio euro/dollaro di Yahoo';
+const SCHEDE = 'le schede dei titoli (classe, TER, settori, aree, indice): stime scritte a mano a dicembre 2026 e caricate con Impostazioni → Ripristina backup; si correggono toccando il titolo in Posizioni';
+
+export const HELP = {
+  valore: { title: 'Valore dei titoli', what: 'Quanto vale oggi il deposito titoli (liquidità esclusa) e quanto hai guadagnato rispetto a quanto hai pagato (prezzo di carico).',
+    data: `Quantità e prezzo di carico da ${FILE}. Il prezzo di oggi da ${YAHOO}, per i titoli che hanno il simbolo Yahoo nella scheda; gli altri restano al prezzo del file. "Prezzi live (22/23)" dice quanti titoli sono aggiornati.` },
+  confronto: { title: 'Confronto con MSCI World', what: 'Come sarebbe andato il tuo portafoglio di oggi, con gli stessi pesi, rispetto a un ETF sull\'indice MSCI World (circa 1.400 grandi aziende dei paesi sviluppati), il riferimento più usato. Se la tua linea sta sotto, la parte fuori dal Mondo (oro, emergenti, satelliti) ha reso meno in quel periodo.',
+    data: `Prezzi settimanali degli ultimi 5 anni da ${YAHOO}. MSCI World = iShares Core MSCI World in euro (EUNL). Entrambe le linee partono da 100. Non è il tuo rendimento reale: non conta quando hai comprato ogni titolo.` },
+  andamento: { title: 'Andamento reale', what: 'Il valore del deposito a ogni caricamento del file banca, accanto a quanto avevi pagato in totale (carico). La distanza tra le linee è il guadagno.',
+    data: `Un punto per ogni caricamento di ${FILE}, con i prezzi scritti nel file in quel giorno.` },
+  valute: { title: 'Valute (stima)', what: 'In che valute sono, in fondo, le aziende che possiedi. Se il dollaro scende contro l\'euro, la parte in dollari perde valore anche se le aziende non cambiano.',
+    data: `Stimata dalle aree geografiche delle ${SCHEDE}: USA = dollaro, Europa = euro (include sterlina e franco svizzero), Giappone = yen, Emergenti = valute emergenti. L'oro è in dollari, tranne le versioni "EUR Hedged" che sono coperte e contano come euro.` },
+  rischio: { title: 'Rischio', what: 'Volatilità: quanto oscilla in un anno normale. Calo peggiore: la discesa più grande da un massimo negli ultimi 5 anni. Servono a capire quanto può scendere prima di risalire.',
+    data: `Portafoglio di oggi (pesi attuali) sui prezzi settimanali degli ultimi 5 anni da ${YAHOO}. I titoli senza storico sono contati fermi.` },
+  aree: { title: 'Aree geografiche', what: 'Dove stanno le aziende contenute negli ETF, sommando tutti i titoli secondo il loro peso.', data: `Dalle ${SCHEDE}. Sono percentuali indicative degli indici, non aggiornate ogni giorno.` },
+  settori: { title: 'Settori', what: 'In quali settori lavorano le aziende contenute negli ETF, sommando tutti i titoli.', data: `Dalle ${SCHEDE}.` },
+  posizioni: { title: 'Posizioni', what: 'Ogni titolo con valore, peso sul totale e guadagno in percentuale. Toccane uno per vedere i dettagli e cambiare classe o simbolo Yahoo.', data: `Quantità e carico da ${FILE}; prezzi da ${YAHOO} quando disponibili.` },
+  storico: { title: 'Storico dei caricamenti', what: 'Valore e carico di ogni file della banca che hai caricato.', data: `I file caricati, salvati nell'app (non su GitHub).` },
+  versamento: { title: 'Versamento suggerito', what: 'Dove mettere i soldi che investi ora per avvicinarti all\'obiettivo senza vendere niente: riempie prima le classi più sotto obiettivo, al massimo 2 ordini, solo quote intere. Calcolo meccanico, non un consiglio.',
+    data: 'Obiettivo e "si compra con" dal foglio Obiettivo; valore delle classi e prezzi come in Panoramica. Commissioni escluse.' },
+  allocazione: { title: 'Allocazione', what: 'Peso di ogni classe oggi contro l\'obiettivo. La barra diventa arancione quando una classe supera l\'obiettivo più la soglia di tolleranza.', data: `Classi dalle ${SCHEDE}; percentuali obiettivo dal foglio Obiettivo.` },
+  bande: { title: 'Soglia di tolleranza', what: 'Di quanti punti una classe può allontanarsi dall\'obiettivo prima che l\'app ti avvisi. Con ±5 e obiettivo 60%, va bene tra 55% e 65%. Inseguire ogni piccolo scostamento non serve: con i versamenti regolari si rientra da soli.',
+    data: 'Si imposta nel foglio Obiettivo (di solito 5 punti).' },
+  rientro: { title: 'Piano di rientro', what: 'Per le classi sopra obiettivo: quanti mesi di versamenti servono perché tornino nella soglia e poi all\'obiettivo, senza vendere, solo comprando le altre classi.',
+    data: 'Calcolo a prezzi fermi: valore della classe ÷ peso voluto − totale di oggi, diviso il versamento mensile. Se i satelliti salgono più del resto ci vuole di più; se compri altri satelliti, il conto non vale.' },
+  doppioni: { title: 'Semplifica doppioni', what: 'Quando in una classe hai più ETF quasi uguali, basta versare su uno solo (quello scelto nell\'Obiettivo). Gli altri restano fermi: venderli costerebbe tasse sul guadagno.',
+    data: `Classi e TER dalle ${SCHEDE}. Se uno di quelli fermi costa meno, l'app te lo segnala: puoi sceglierlo come ETF su cui versare.` },
+  ter: { title: 'TER medio', what: 'Il TER è il costo annuo di un ETF, tolto ogni giorno dal suo prezzo (non lo vedi in estratto conto). Il TER medio pesa ogni titolo per quanto vale. Le azioni singole non hanno TER.',
+    data: `TER dalle ${SCHEDE}, presi dai documenti degli emittenti e da justETF. Costo all'anno = valore × TER medio.` },
+  alternative: { title: 'Alternative più economiche', what: 'Per alcuni ETF esiste un prodotto simile che costa meno all\'anno. Prima di cambiare leggi la nota: a volte la differenza c\'è (es. oro coperto o no dal cambio, replica sintetica).',
+    data: 'Alternative e TER verificati su justETF a dicembre 2026 e salvati nelle schede dei titoli. Risparmio = valore × differenza di TER, all\'anno. Ricontrolla sul sito dell\'emittente prima di comprare.' },
+  cambiare: { title: 'Conviene cambiare?', what: 'Confronta tenere l\'ETF con venderlo e passare all\'alternativa. Vendere fa pagare subito il 26% sul guadagno (e 2 commissioni): quei soldi non crescono più. Il TER più basso ripaga piano piano. L\'anno di pareggio è quando cambiare comincia a convenire.',
+    data: 'Calcolo dell\'app: in entrambi i casi alla fine si paga il 26% sul guadagno restante. Rendimento lordo uguale per i due ETF (lo scegli tu); commissione dal foglio Obiettivo. Per ETC e azioni le minusvalenze nello zainetto possono ridurre la tassa di oggi.' },
+  'ter-futuro': { title: 'TER futuro', what: 'Come scende il TER medio se da oggi versi solo sugli ETF scelti nell\'Obiettivo, senza vendere niente.',
+    data: 'Calcolo a prezzi fermi: ogni anno aggiunge 12 versamenti ripartiti secondo l\'Obiettivo, sugli ETF "si compra con" (le classi a tetto, come Satellite, non ricevono soldi).' },
+  'costo-cumulato': { title: 'Costo cumulato', what: 'Quanto ti costano i TER in tutto, contando anche quello che quei soldi avrebbero guadagnato se fossero rimasti investiti.',
+    data: 'Differenza tra due proiezioni con il versamento dell\'Obiettivo: una al 6% lordo, una al 6% meno il TER medio di oggi.' },
+  zainetto: { title: 'Zainetto fiscale', what: 'In Italia i guadagni degli ETF sono "redditi di capitale": tassati al 26% e non compensabili con le perdite. Le perdite (minusvalenze) di azioni ed ETC si possono usare per 4 anni contro guadagni di azioni, ETC e certificati. Per questo il ribilanciamento si fa con i versamenti e non vendendo.',
+    data: `Guadagni e perdite latenti da ${FILE} e prezzi live. Le minusvalenze realizzate le aggiungi tu dal rendiconto fiscale della banca.` },
+  proiezione: { title: 'Proiezione', what: 'Quanto potrebbe valere il portafoglio negli anni, con i numeri che scegli. Con "Tasse 26%" il valore è quello che ti resterebbe vendendo tutto quell\'anno; con "In euro di oggi" è diviso per l\'inflazione, cioè quanto potresti comprare con quei soldi oggi.',
+    data: 'Parte dal valore dei titoli di oggi (liquidità esclusa). Versamento a fine mese, rendimento costante meno il TER medio se attivo. Il rendimento è un\'ipotesi, non una promessa: anche l\'azionario mondiale ha avuto decenni quasi fermi.' },
+  scenari: { title: 'Scenari', what: 'I mercati non salgono in linea retta. L\'app prova 1.000 futuri diversi con oscillazioni simili a quelle del tuo portafoglio: la fascia va dal caso pessimista (solo 1 futuro su 10 va peggio) all\'ottimista (solo 1 su 10 va meglio).',
+    data: 'Simulazione Monte Carlo: rendimenti mensili casuali con la media scelta e la volatilità del tuo portafoglio degli ultimi 5 anni (15% se non è disponibile). Sempre gli stessi 1.000 futuri, così i numeri non cambiano a ogni apertura.' },
+  obiettivo: { title: 'Obiettivo in €', what: 'Scrivi una cifra: l\'app dice in che anno lo scenario mediano la raggiunge e quanti dei 1.000 futuri la superano all\'ultimo anno.',
+    data: 'Dagli scenari, con le stesse impostazioni (tasse, inflazione) della proiezione.' },
+};
+
+export const help = key => `<button class="help" data-help="${key}" aria-label="Spiegazione: ${HELP[key]?.title || key}">?</button>`;

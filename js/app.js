@@ -15,7 +15,7 @@ import './screens/impostazioni.js';
 
 route('altro', el => {
   const groups = [
-    [['patrimonio', 'Patrimonio', 'Saldi dei conti e andamento'], ['investimenti', 'Investimenti', 'Deposito titoli, versamento del mese, rischio'], ['magic', 'Magic', 'Bilancio netto acquisti e vendite'],
+    [['patrimonio', 'Patrimonio', 'Saldi dei conti e andamento'], ['magic', 'Magic', 'Bilancio netto acquisti e vendite'],
       ['straordinarie', 'Spese straordinarie', 'Visti, trasloco, matrimonio…'], ['riepilogo', 'Riepilogo del mese', 'Com’è andato il mese']],
     [['obiettivi', 'Obiettivi di risparmio', ''], ['ricorrenti', 'Spese ricorrenti', ''], ['impostazioni', 'Impostazioni', 'Categorie, budget, conti, backup']],
   ];
