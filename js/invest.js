@@ -7,7 +7,12 @@ export const DEFAULT_INVEST = {
   targets: [{ cls: 'Mondo', pct: 60, isin: '' }, { cls: 'Emergenti', pct: 10, isin: '' }, { cls: 'Oro', pct: 10, isin: '' },
     { cls: 'Inflazione', pct: 5, isin: '' }, { cls: 'Satellite', pct: 15, isin: '' }],
   taxLosses: [],
+  bandPct: 5, // soglia di tolleranza in punti percentuali
+  feeCents: 500, // commissione per ordine
+  proj: { monthlyCents: null, years: 15, rate: 0.06, raisePct: 0, inflation: 0.02, tax: true, ter: true, real: false, goalCents: 0 },
 };
+// Config salvata + default; `proj` unito campo per campo (config vecchie non ce l'hanno).
+export const withDefaults = saved => ({ ...DEFAULT_INVEST, ...saved, proj: { ...DEFAULT_INVEST.proj, ...saved?.proj } });
 
 // "1.225,9" → 1225.9 · "41,9 $" → 41.9 · 8560.14 → 8560.14 · "-" → null
 export function num(v) {
@@ -160,4 +165,74 @@ export function riskStats(values) {
   let peak = -Infinity, maxDd = 0;
   for (const v of values) { peak = Math.max(peak, v); maxDd = Math.min(maxDd, v / peak - 1); }
   return { vol, maxDd };
+}
+
+// Valute (stima): dall'area geografica; `currencies` nella scheda prevale (es. oro coperto dal cambio).
+const REGION_CCY = { USA: 'Dollaro', Europa: 'Euro', Giappone: 'Yen', 'Altri sviluppati': 'Altre sviluppate',
+  Cina: 'Emergenti', India: 'Emergenti', 'Altri emergenti': 'Emergenti', Oro: 'Dollaro' };
+export function currencyExposure(positions, inst) {
+  const m = new Map();
+  for (const p of positions) {
+    const i = inst[p.isin] || {};
+    const w = i.currencies || Object.entries(i.regions || { 'Non noto': 1 }).reduce((a, [r, f]) => {
+      const c = REGION_CCY[r] || 'Non nota';
+      return { ...a, [c]: (a[c] || 0) + f };
+    }, {});
+    for (const [k, f] of Object.entries(w)) m.set(k, (m.get(k) || 0) + p.valueCents * f);
+  }
+  const t = total(positions) || 1;
+  return [...m].map(([name, c]) => ({ name, weight: c / t })).sort((a, b) => b.weight - a.weight);
+}
+
+// Mesi di versamenti (prezzi fermi, nessun acquisto nella classe) perché una classe sopra obiettivo scenda
+// a obiettivo+banda e a obiettivo. tgt: {cls: frazione}. null = mai (versamento 0).
+export function catchUp(classes, tgt, totalCents, monthlyCents, bandPct) {
+  const months = (cents, w) => (cents / w <= totalCents ? 0 : monthlyCents > 0 ? Math.ceil((cents / w - totalCents) / monthlyCents) : null);
+  return classes.filter(c => tgt[c.cls] != null && c.weight > tgt[c.cls]).map(c => ({
+    cls: c.cls, weight: c.weight, target: tgt[c.cls],
+    toBand: months(c.cents, tgt[c.cls] + bandPct / 100), toTarget: months(c.cents, tgt[c.cls]),
+  }));
+}
+
+// Classi (tranne Satellite) con più titoli: su quale versare, quali lasciare fermi, e se uno fermo costa meno.
+export function doubles(positions, inst, targets) {
+  const out = [];
+  for (const cls of CLASSES.filter(c => c !== 'Satellite')) {
+    const ps = positions.filter(p => clsOf(p, inst) === cls).sort((a, b) => b.valueCents - a.valueCents);
+    if (ps.length < 2) continue;
+    const keep = targets.find(t => t.cls === cls)?.isin || ps[0].isin;
+    const ter = isin => inst[isin]?.ter ?? null;
+    const others = ps.filter(p => p.isin !== keep).map(p => ({ isin: p.isin, ter: ter(p.isin) }));
+    const best = others.filter(o => o.ter != null).sort((a, b) => a.ter - b.ter)[0];
+    out.push({ cls, keep, others, cheaper: best && ter(keep) != null && best.ter < ter(keep) ? best.isin : null });
+  }
+  return out;
+}
+
+// Tenere un ETF o venderlo (tassa 26% sul guadagno + 2 commissioni) e passare a uno con TER più basso.
+// Netti dopo la tassa finale; breakEven = primo anno (1..30) in cui cambiare rende almeno quanto tenere.
+export function switchCompare({ valueCents: V, costCents, ter, altTer, feeCents, rate, years }) {
+  const taxNow = Math.round(TAX * Math.max(0, V - costCents)), basis = V - taxNow - 2 * feeCents;
+  const net = (v, b) => v - TAX * Math.max(0, v - b);
+  const keep = y => net(V * (1 + rate - ter) ** y, costCents), sw = y => net(basis * (1 + rate - altTer) ** y, basis);
+  let breakEven = null;
+  for (let y = 1; y <= 30 && breakEven == null; y++) if (sw(y) >= keep(y)) breakEven = y;
+  const k = Math.round(keep(years)), s = Math.round(sw(years));
+  return { keepCents: k, switchCents: s, diffCents: s - k, taxNowCents: taxNow, breakEven };
+}
+const TAX = 0.26;
+
+// TER medio anno per anno versando sui veicoli dell'obiettivo (prezzi fermi). Anno 0 = oggi.
+export function futureTer(positions, inst, targets, monthlyCents, years) {
+  const known = positions.filter(p => inst[p.isin]?.ter != null);
+  const veh = targets.filter(t => t.isin && inst[t.isin]?.ter != null);
+  const pcts = veh.reduce((a, t) => a + t.pct, 0);
+  let cents = total(known), cost = known.reduce((a, p) => a + p.valueCents * inst[p.isin].ter, 0);
+  const yearTer = pcts ? veh.reduce((a, t) => a + (t.pct / pcts) * inst[t.isin].ter, 0) : 0;
+  const add = pcts ? 12 * monthlyCents : 0;
+  return Array.from({ length: years + 1 }, (_, year) => {
+    const r = { year, ter: cents ? cost / cents : 0 };
+    cents += add; cost += add * yearTer;
+    return r;
+  });
 }

@@ -85,3 +85,51 @@ test('serie storica del portafoglio e rischio', () => {
   assert.ok(Math.abs(r.maxDd - -0.5) < 1e-12);
   assert.ok(r.vol > 0);
 });
+
+test('default annidati', () => {
+  const v = I.withDefaults({ proj: { years: 20 }, monthlyCents: 5 });
+  assert.equal(v.proj.years, 20); assert.equal(v.proj.rate, 0.06); assert.equal(v.bandPct, 5); assert.equal(v.monthlyCents, 5);
+  assert.equal(I.withDefaults(undefined).feeCents, 500);
+});
+
+test('valute stimate dalle aree, la scheda prevale', () => {
+  const ps = [{ isin: 'A', valueCents: 600 }, { isin: 'B', valueCents: 400 }];
+  const r = Object.fromEntries(I.currencyExposure(ps, { A: { regions: { USA: 0.5, Europa: 0.5 } }, B: { regions: { Oro: 1 }, currencies: { Euro: 1 } } }).map(x => [x.name, x.weight]));
+  assert.deepEqual(r, { Euro: 0.7, Dollaro: 0.3 });
+  assert.equal(I.currencyExposure([{ isin: 'C', valueCents: 1 }], {})[0].name, 'Non nota');
+});
+
+test('piano di rientro: solo classi sopra obiettivo', () => {
+  const classes = [{ cls: 'Satellite', cents: 2800, weight: 0.28 }, { cls: 'Mondo', cents: 7200, weight: 0.72 }];
+  const r = I.catchUp(classes, { Satellite: 0.15, Mondo: 0.85 }, 10000, 100, 5);
+  assert.deepEqual(r, [{ cls: 'Satellite', weight: 0.28, target: 0.15, toBand: 40, toTarget: 87 }]);
+  assert.equal(I.catchUp(classes, { Satellite: 0.15 }, 10000, 0, 5)[0].toTarget, null);
+  assert.equal(I.catchUp(classes, { Satellite: 0.25 }, 10000, 100, 5)[0].toBand, 0);
+});
+
+test('doppioni: veicolo e alternativa più economica', () => {
+  const ps = [{ isin: 'A', valueCents: 1 }, { isin: 'B', valueCents: 1 }, { isin: 'S1', valueCents: 1 }, { isin: 'S2', valueCents: 1 }];
+  const inst = { A: { cls: 'Mondo', ter: 0.002 }, B: { cls: 'Mondo', ter: 0.001 }, S1: { cls: 'Satellite' }, S2: { cls: 'Satellite' } };
+  assert.deepEqual(I.doubles(ps, inst, [{ cls: 'Mondo', isin: 'A' }]), [{ cls: 'Mondo', keep: 'A', others: [{ isin: 'B', ter: 0.001 }], cheaper: 'B' }]);
+});
+
+test('conviene cambiare', () => {
+  const base = { valueCents: 1000000, costCents: 1000000, feeCents: 0, rate: 0, years: 10 };
+  const a = I.switchCompare({ ...base, ter: 0.01, altTer: 0 });
+  assert.equal(a.taxNowCents, 0); assert.equal(a.breakEven, 1); assert.ok(a.diffCents > 0);
+  assert.equal(I.switchCompare({ ...base, ter: 0.001, altTer: 0.002 }).breakEven, null);
+  const loss = I.switchCompare({ ...base, valueCents: 800000, ter: 0.005, altTer: 0.001 });
+  assert.equal(loss.taxNowCents, 0);
+  const gain = I.switchCompare({ ...base, valueCents: 2000000, ter: 0.0059, altTer: 0.0012, rate: 0.06 });
+  assert.equal(gain.taxNowCents, 260000);
+  assert.ok(gain.breakEven === null || gain.breakEven > 1);
+});
+
+test('TER futuro: versamenti sui veicoli, classi senza veicolo escluse', () => {
+  const ps = [{ isin: 'A', valueCents: 1200000 }];
+  const inst = { A: { ter: 0.005 }, B: { ter: 0.001 } };
+  const r = I.futureTer(ps, inst, [{ cls: 'Mondo', pct: 90, isin: 'B' }, { cls: 'Satellite', pct: 10, isin: '' }], 100000, 1);
+  assert.equal(r[0].ter, 0.005);
+  assert.ok(Math.abs(r[1].ter - (1200000 * 0.005 + 1200000 * 0.001) / 2400000) < 1e-12);
+  assert.equal(I.futureTer([], {}, [], 0, 1)[1].ter, 0);
+});
