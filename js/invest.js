@@ -131,11 +131,14 @@ export function projection(valueCents, monthlyCents, years, rate) {
 // Settimana (lunedì UTC, con margine di 12 h per i fusi delle borse) come chiave comune tra mercati diversi.
 export const weekKey = t => Math.floor((t + 3.5 * 86400) / 604800);
 
-// Grafico Yahoo ridotto ({ccy, t[], c[]}) → Map settimana → chiusura in euro. eurusd: Map settimana → dollari per euro.
-export function toWeekly(chart, eurusd) {
+// Giorno di borsa: +3 h perché Yahoo data il cambio alle 23 UTC del giorno prima d'estate.
+export const dayKey = t => Math.floor(t / 86400 + 1 / 8);
+
+// Grafico Yahoo ridotto ({ccy, t[], c[]}) → Map settimana (o `key`) → chiusura in euro. eurusd: Map con la stessa chiave → dollari per euro.
+export function toWeekly(chart, eurusd, key = weekKey) {
   const m = new Map();
   chart.t.forEach((t, i) => {
-    const k = weekKey(t), c = chart.c[i];
+    const k = key(t), c = chart.c[i];
     if (c == null) return;
     if (chart.ccy === 'EUR') m.set(k, c);
     else if (chart.ccy === 'USD' && eurusd?.get(k)) m.set(k, c / eurusd.get(k));
@@ -290,6 +293,19 @@ export function periodStats(series, weeks) {
   if (s.length < 10) return null;
   const first = s[0].cents, last = s.at(-1).cents;
   return { base: s.map(x => ({ week: x.week, v: (x.cents / first) * 100 })), cagr: (last / first) ** (52 / (s.length - 1)) - 1, ...riskStats(s.map(x => x.cents)) };
+}
+
+// Variazione del portafoglio di oggi dal giorno `since`: ogni titolo dall'ultima chiusura <= since alla sua ultima.
+// daily: {isin: Map giorno → €}. Titoli senza dati così vecchi restano fermi; null se nessuno li ha.
+export function changeSince(positions, daily, since) {
+  let now = 0, then = 0, seen = false;
+  for (const p of positions) {
+    const h = [...(daily[p.isin] || [])], base = h.findLast(([k]) => k <= since)?.[1];
+    seen ||= base != null;
+    now += p.valueCents;
+    then += base ? (p.valueCents * base) / h.at(-1)[1] : p.valueCents;
+  }
+  return seen ? { pct: now / then - 1, cents: Math.round(now - then) } : null;
 }
 
 // Portafoglio [{week, cents}] e benchmark (Map settimana → €) sulle sole settimane in comune.

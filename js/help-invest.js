@@ -1,6 +1,6 @@
 // Testi dei tasti ? della sezione Investimenti: cos'è ogni blocco e da dove vengono i numeri.
 const FILE = 'il file del deposito titoli che carichi dalla banca (quantità, prezzo medio fiscale, valore di carico)';
-const YAHOO = 'Yahoo Finance, letto attraverso il nostro piccolo server (Cloudflare Worker) che tiene i dati in memoria per 6 ore. Prezzi in dollari convertiti in euro con il cambio euro/dollaro di Yahoo';
+const YAHOO = 'Yahoo Finance, letto attraverso il nostro piccolo server (Cloudflare Worker) che tiene i dati in memoria per 1 ora. Prezzi in dollari convertiti in euro con il cambio euro/dollaro di Yahoo';
 const SCHEDE = 'le schede dei titoli (classe, TER, paesi, settori, titoli contenuti, indice), caricate con Impostazioni → Ripristina backup. Paesi, settori e titoli vengono dai file delle posizioni pubblicati dagli emittenti (SPDR, dicembre 2026) e, per gli ETF tematici, da justETF; si aggiornano chiedendo a Claude di rigenerarle';
 const MERCATO = 'Il mercato è MSCI ACWI (circa 2.200 aziende di paesi sviluppati ed emergenti, pesate per grandezza), dal file delle posizioni di un ETF che lo replica. Conta solo la parte in azioni: oro, obbligazioni e il 20% obbligazionario della LifeStrategy restano fuori, e i pesi vengono riportati a 100';
 
@@ -9,6 +9,8 @@ export const HELP = {
     data: `Quantità e prezzo di carico da ${FILE}. Il prezzo di oggi da ${YAHOO}, per i titoli che hanno il simbolo Yahoo nella scheda; gli altri restano al prezzo del file. "Prezzi live (22/23)" dice quanti titoli sono aggiornati.` },
   confronto: { title: 'Confronto con MSCI World', what: 'Come sarebbe andato il tuo portafoglio di oggi, con gli stessi pesi, rispetto a un ETF sull\'indice MSCI World (circa 1.400 grandi aziende dei paesi sviluppati), il riferimento più usato. Se la tua linea sta sotto, la parte fuori dal Mondo (oro, emergenti, satelliti) ha reso meno in quel periodo.',
     data: `Prezzi settimanali degli ultimi 5 anni da ${YAHOO}. MSCI World = iShares Core MSCI World in euro (EUNL). Entrambe le linee partono da 100. Non è il tuo rendimento reale: non conta quando hai comprato ogni titolo.` },
+  variazioni: { title: 'Variazioni', what: 'Quanto è salito o sceso il tuo portafoglio nell\'ultimo giorno di borsa, settimana, mese, tre mesi, da inizio anno e in un anno, accanto all\'MSCI World nello stesso periodo. In euro: quanto hai guadagnato o perso tenendo i titoli che hai oggi.',
+    data: `Prezzi di chiusura giornalieri degli ultimi 2 anni da ${YAHOO}. MSCI World = iShares Core MSCI World in euro (EUNL). Conta le quantità di oggi: se hai comprato da poco, la cifra in euro include periodi in cui il titolo non lo avevi ancora. I titoli senza simbolo Yahoo contano fermi.` },
   andamento: { title: 'Andamento reale', what: 'Il valore del deposito a ogni caricamento del file banca, accanto a quanto avevi pagato in totale (carico). La distanza tra le linee è il guadagno.',
     data: `Un punto per ogni caricamento di ${FILE}, con i prezzi scritti nel file in quel giorno.` },
   valute: { title: 'Valute (stima)', what: 'In che valute sono, in fondo, le aziende che possiedi, confrontate col mercato. Se il dollaro scende contro l\'euro, la parte in dollari perde valore anche se le aziende non cambiano. A destra dello zero hai più del mercato, a sinistra meno.',

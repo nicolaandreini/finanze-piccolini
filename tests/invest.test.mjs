@@ -247,3 +247,12 @@ test('miglior versamento per l\'omogeneità', () => {
   assert.deepEqual(b.map(x => x.isin), ['E', 'W1']);
   assert.ok(b[0].score < b[1].score);
 });
+
+test('changeSince: variazione del portafoglio di oggi titolo per titolo, fermi quelli senza dati', () => {
+  const daily = { A: new Map([[10, 100], [11, 110], [12, 121]]), B: new Map([[11, 50], [12, 50]]) };
+  const P = [{ isin: 'A', valueCents: 1210 }, { isin: 'B', valueCents: 500 }, { isin: 'C', valueCents: 290 }];
+  assert.deepEqual(I.changeSince(P, daily, 11), { pct: 2000 / 1890 - 1, cents: 110 }); // A da 1100 a 1210, B e C fermi
+  assert.deepEqual(I.changeSince(P, daily, 10), { pct: 2000 / 1790 - 1, cents: 210 }); // B non arriva al giorno 10: fermo
+  assert.equal(I.changeSince(P, daily, 5), null);
+  assert.equal(I.dayKey(Date.UTC(2026, 6, 1, 23) / 1000), I.dayKey(Date.UTC(2026, 6, 2, 8) / 1000)); // cambio alle 23 UTC = borsa del mattino dopo
+});

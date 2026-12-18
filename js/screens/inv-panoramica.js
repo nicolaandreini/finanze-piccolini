@@ -28,6 +28,24 @@ function editInstrument(p, ctx) {
 
 let years = 5; // periodo del confronto
 
+// Variazioni del portafoglio di oggi e di MSCI World su periodi a ritroso dall'ultimo giorno di borsa.
+function changes({ P, market }) {
+  if (!market?.benchDaily?.size) return null;
+  const last = Math.max(...[market.benchDaily, ...Object.values(market.daily)].map(m => [...m.keys()].at(-1) ?? 0));
+  const d = new Date(last * 86400000), back = (y, m, dd) => I.dayKey(Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth() + m, d.getUTCDate() + dd) / 1000);
+  const periods = [['1 giorno', last - 1], ['1 settimana', last - 7], ['1 mese', back(0, -1, 0)], ['3 mesi', back(0, -3, 0)],
+    ['Da inizio anno', I.dayKey(Date.UTC(d.getUTCFullYear(), 0, 0) / 1000)], ['1 anno', back(-1, 0, 0)]];
+  const bench = { b: market.benchDaily };
+  return periods.map(([label, since]) => ({ label, mine: I.changeSince(P, market.daily, since), bench: I.changeSince([{ isin: 'b', valueCents: 1 }], bench, since) }));
+}
+const pctS = x => (x == null ? '—' : `<span class="${x >= 0 ? 'in' : 'out'}">${x > 0 ? '+' : x < 0 ? '−' : ''}${pct1(Math.abs(x))}</span>`);
+const changesBody = ctx => {
+  const rows = changes(ctx);
+  return rows ? `<table style="white-space:nowrap"><tr><th></th><th>Tuo</th><th></th><th>MSCI World</th></tr>${rows.map(r => `<tr><td>${r.label}</td>
+    <td>${pctS(r.mine?.pct)}</td><td class="muted">${r.mine ? `${r.mine.cents > 0 ? '+' : r.mine.cents < 0 ? '−' : ''}${euro0(Math.abs(r.mine.cents))}` : ''}</td><td>${pctS(r.bench?.pct)}</td></tr>`).join('')}</table>`
+    : `<p class="muted">${ctx.loading ? 'Scarico i prezzi…' : 'Serve la rete per scaricare i prezzi.'}</p>`;
+};
+
 // Confronto: portafoglio di oggi e MSCI World, base 100, sulle settimane in comune degli ultimi `years` anni.
 function compare({ risk, market }) {
   if (!risk?.series.length || !market?.bench.size) return null;
@@ -62,6 +80,9 @@ export function html(ctx) {
   return `
     <a class="card item" href="#investimenti?t=esposizione"><span class="dot ${warn !== 0 ? 'warn' : 'ok'}" aria-hidden="true"></span>
       <span class="grow">Diagnosi: ${!checks ? 'servono le schede nuove' : warn ? `${warn} ${warn === 1 ? 'avviso' : 'avvisi'}` : 'portafoglio omogeneo'}</span><span class="muted">Esposizione →</span></a>
+    ${title('Variazioni', 'variazioni', '<span class="muted">portafoglio di oggi</span>')}
+    <div class="card">${changesBody(ctx)}</div>
+
     ${title('Confronto con MSCI World', 'confronto')}
     <div class="card"><div class="pills" style="margin:0 0 6px">${[1, 3, 5].map(y => `<button data-years="${y}" class="${y === years ? 'on' : ''}">${y} ${y === 1 ? 'anno' : 'anni'}</button>`).join('')}</div>
       <div data-compare-box>${compareBody(ctx)}</div></div>

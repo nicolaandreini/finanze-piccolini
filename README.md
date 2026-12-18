@@ -21,7 +21,7 @@ Questo file è il riferimento per chi deve fare modifiche: com'è fatta l'app, l
 | **Movimenti** | Ricerca per testo, filtri (categoria, date, importo), totale del risultato; tocca un movimento per modificarlo o eliminarlo |
 | **Analisi** | Mese / Anno / Periodo: spese per categoria e sottocategoria con la media (nel mese: media dei 6 mesi prima; in anno/periodo: media al mese), andamento mensile, anno contro anno precedente, entrate per voce |
 | **Altro → Patrimonio** | Fotografia mensile dei saldi per conto, storico e grafico |
-| **Altro → Investimenti** | Deposito titoli dal file Excel della banca: valore (prezzi live da Yahoo), dove mettere il versamento del mese rispetto all'allocazione obiettivo, volatilità e calo peggiore a 5 anni, aree e settori dentro gli ETF, ETF doppioni, costi (TER), zainetto fiscale, proiezione a 10-15 anni, scheda di ogni titolo |
+| **Altro → Investimenti** | Deposito titoli dal file Excel della banca: valore (prezzi live da Yahoo), variazioni a 1 giorno, settimana, mese, 3 mesi, inizio anno e 1 anno accanto a MSCI World, dove mettere il versamento del mese rispetto all'allocazione obiettivo, volatilità e calo peggiore a 5 anni, aree e settori dentro gli ETF, ETF doppioni, costi (TER), zainetto fiscale, proiezione a 10-15 anni, scheda di ogni titolo |
 | **Altro → Magic** | Bilancio netto (vendite − acquisti) del mese, dell'anno e da sempre, grafico cumulato |
 | **Altro → Spese straordinarie** | Totale per anno ed elenco |
 | **Altro → Riepilogo del mese** | Speso, entrato, risparmiato, categorie cresciute di più, Magic, straordinarie |
@@ -69,7 +69,7 @@ js/screens/*.js       una schermata per file (registrata con route('nome', ...))
 js/screens/common.js  pezzi condivisi: riga movimento, monogramma, grafico patrimonio
 
 tests/*.test.mjs      test (node --test)
-worker/               Cloudflare Worker "finanze-prezzi": ponte verso Yahoo Finance (solo GET /chart, cache 6 h)
+worker/               Cloudflare Worker "finanze-prezzi": ponte verso Yahoo Finance (solo GET /chart: storico settimanale 5 anni e giornaliero 2 anni, cache 1 h)
 ```
 
 **Flusso dei dati:** `db.js` tiene tutto in `state` (una `Map` per collezione). Le schermate leggono con `all('tx')`, `get()`, `config()` e scrivono con `put()` / `remove()` / `putMany()`. Ogni modifica (anche dall'altro telefono) chiama `refresh()`, che ridisegna la schermata corrente al massimo una volta ogni 300 ms e mai mentre si sta scrivendo in un campo o sulla schermata "+".
