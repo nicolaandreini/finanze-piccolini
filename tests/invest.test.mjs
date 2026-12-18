@@ -248,11 +248,17 @@ test('miglior versamento per l\'omogeneità', () => {
   assert.ok(b[0].score < b[1].score);
 });
 
-test('changeSince: variazione del portafoglio di oggi titolo per titolo, fermi quelli senza dati', () => {
-  const daily = { A: new Map([[10, 100], [11, 110], [12, 121]]), B: new Map([[11, 50], [12, 50]]) };
-  const P = [{ isin: 'A', valueCents: 1210 }, { isin: 'B', valueCents: 500 }, { isin: 'C', valueCents: 290 }];
-  assert.deepEqual(I.changeSince(P, daily, 11), { pct: 2000 / 1890 - 1, cents: 110 }); // A da 1100 a 1210, B e C fermi
-  assert.deepEqual(I.changeSince(P, daily, 10), { pct: 2000 / 1790 - 1, cents: 210 }); // B non arriva al giorno 10: fermo
-  assert.equal(I.changeSince(P, daily, 5), null);
+test('buyWeek, realSeries, realChange, sameFlows: portafoglio ricostruito dal prezzo di carico', () => {
+  const A = new Map([[1, 10], [2, 12], [3, 20], [4, 24]]), B = new Map([[1, 5], [2, 5], [3, 4], [4, 5]]);
+  const P = [{ isin: 'A', qty: 10, costCents: 12000, valueCents: 24000 }, { isin: 'B', qty: 100, costCents: 50000, valueCents: 50000 }];
+  assert.equal(I.buyWeek(P[0], A), 2); // carico 12 € = settimana 2
+  assert.equal(I.buyWeek(P[1], B), 2); // 5 € alle settimane 1, 2, 4: quella di mezzo
+  assert.equal(I.buyWeek({ costCents: 1300, valueCents: 2400 }, A), 2); // mai 13 €: la più vicina
+  const s = I.realSeries([...P, { isin: 'C', qty: 1, costCents: 100, valueCents: 100 }], { A, B }, { A: 2, B: 3 }); // C senza storico: fuori
+  assert.deepEqual(s.map(x => [x.week, Math.round(x.cents), x.invested]), [[2, 12000, 12000], [3, 60000, 62000], [4, 74000, 62000]]);
+  assert.ok(Math.abs(s[1].idx - 20 / 12) < 1e-9 && Math.abs(s[2].idx - (20 / 12) * (74000 / 60000)) < 1e-9); // B entra alla 3: non è rendimento
+  assert.deepEqual(I.realChange(s, 2), { pct: s[2].idx / s[0].idx - 1, cents: 12000 }); // 74000 − 12000 − 50000 versati
+  assert.equal(I.realChange(s, 1), null);
+  assert.deepEqual(I.sameFlows(s, new Map([[2, 10], [3, 20], [4, 10]])).map(x => x.cents), [12000, 74000, 37000]);
   assert.equal(I.dayKey(Date.UTC(2026, 6, 1, 23) / 1000), I.dayKey(Date.UTC(2026, 6, 2, 8) / 1000)); // cambio alle 23 UTC = borsa del mattino dopo
 });

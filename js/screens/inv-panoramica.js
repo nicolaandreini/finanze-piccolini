@@ -15,7 +15,8 @@ function editInstrument(p, ctx) {
       <div><span class="muted">Prezzo medio</span><b>${p.avgPrice?.toLocaleString('it-IT') ?? '—'} ${p.ccy === 'EUR' ? '€' : esc(p.ccy)}</b></div>
       <div><span class="muted">Valore</span><b>${formatEuro(p.valueCents)}</b></div>
       <div><span class="muted">Guadagno</span><b class="${p.valueCents >= p.costCents ? 'in' : 'out'}">${signed(p.valueCents - p.costCents)}</b></div>
-      <div><span class="muted">Costo annuo (TER)</span><b>${i.ter != null ? pct1(i.ter) : '—'}</b></div></div>
+      <div><span class="muted">Costo annuo (TER)</span><b>${i.ter != null ? pct1(i.ter) : '—'}</b></div>
+      <div><span class="muted">Acquisto stimato</span><b>${ctx.buy[p.isin] != null ? weekLabel(ctx.buy[p.isin]) : '—'}</b></div></div>
     <label>Classe<select name="cls">${[...I.CLASSES].map(c => `<option ${c === I.clsOf(p, ctx.inst) ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
     <label>Simbolo Yahoo (per i prezzi)<input name="symbol" value="${esc(i.symbol || '')}" placeholder="es. SWDA.MI"></label>
     <button class="primary">Salva</button>`);
@@ -28,15 +29,23 @@ function editInstrument(p, ctx) {
 
 let years = 5; // periodo del confronto
 
-// Variazioni del portafoglio di oggi e di MSCI World su periodi a ritroso dall'ultimo giorno di borsa.
-function changes({ P, market }) {
+// Portafoglio ricostruito dai prezzi di carico (vedi I.buyWeek), settimanale e giornaliero, e gli stessi versamenti in MSCI World.
+const toDay = buy => Object.fromEntries(Object.entries(buy).map(([i, w]) => [i, I.dayKey(w * 604800 - 3 * 86400)])); // lunedì della settimana
+function history({ P, market, buy }) {
+  if (!market?.bench.size) return null;
+  const s = I.realSeries(P, market.weekly, buy);
+  return s.length > 1 && { s, bench: I.sameFlows(s, market.bench), out: P.length - P.filter(p => buy[p.isin] != null).length };
+}
+
+// Variazioni su periodi a ritroso dall'ultimo giorno di borsa: le tue senza contare i versamenti, MSCI World com'è.
+function changes({ P, market, buy }) {
   if (!market?.benchDaily?.size) return null;
-  const last = Math.max(...[market.benchDaily, ...Object.values(market.daily)].map(m => [...m.keys()].at(-1) ?? 0));
+  const mine = I.realSeries(P, market.daily, toDay(buy)), bench = I.indexSeries(market.benchDaily);
+  const last = Math.max(mine.at(-1)?.week ?? 0, bench.at(-1).week);
   const d = new Date(last * 86400000), back = (y, m, dd) => I.dayKey(Date.UTC(d.getUTCFullYear() + y, d.getUTCMonth() + m, d.getUTCDate() + dd) / 1000);
   const periods = [['1 giorno', last - 1], ['1 settimana', last - 7], ['1 mese', back(0, -1, 0)], ['3 mesi', back(0, -3, 0)],
     ['Da inizio anno', I.dayKey(Date.UTC(d.getUTCFullYear(), 0, 0) / 1000)], ['1 anno', back(-1, 0, 0)]];
-  const bench = { b: market.benchDaily };
-  return periods.map(([label, since]) => ({ label, mine: I.changeSince(P, market.daily, since), bench: I.changeSince([{ isin: 'b', valueCents: 1 }], bench, since) }));
+  return periods.map(([label, since]) => ({ label, mine: I.realChange(mine, since), bench: I.realChange(bench, since) }));
 }
 const pctS = x => (x == null ? '—' : `<span class="${x >= 0 ? 'in' : 'out'}">${x > 0 ? '+' : x < 0 ? '−' : ''}${pct1(Math.abs(x))}</span>`);
 const changesBody = ctx => {
@@ -61,6 +70,31 @@ const compareBody = (ctx, c = compare(ctx)) => (c ? `
     <tr><td>Calo peggiore</td><td class="out">${pct1(c.mine.maxDd)}</td><td class="out">${pct1(c.bench.maxDd)}</td></tr></table>
   <p class="muted" style="margin:6px 0 0">Il portafoglio di oggi con i pesi di oggi, non il tuo rendimento reale. Entrambi partono da 100.</p>`
   : `<p class="muted">${ctx.loading ? 'Scarico i prezzi…' : 'Serve la rete per scaricare i prezzi storici.'}</p>`);
+const historyBody = (ctx, h = history(ctx)) => {
+  if (!h) return `<p class="muted">${ctx.loading ? 'Scarico i prezzi…' : 'Serve la rete per scaricare i prezzi storici.'}</p>`;
+  const l = h.s.at(-1), b = h.bench.at(-1).cents;
+  return `<div class="chart-box" style="height:170px"><canvas data-real></canvas></div>
+    <table><tr><th></th><th>Valore</th><th>Guadagno</th></tr>
+      <tr><td>Tuo</td><td>${euro0(l.cents)}</td><td>${signedPct(l.cents, l.invested)}</td></tr>
+      <tr><td>Stessi soldi in MSCI World</td><td>${euro0(b)}</td><td>${signedPct(b, l.invested)}</td></tr>
+      <tr><td>Versato</td><td>${euro0(l.invested)}</td><td></td></tr></table>
+    <p class="muted" style="margin:6px 0 0">Stima: ogni titolo comprato tutto insieme nella settimana in cui costava quanto il tuo prezzo di carico (la vedi toccando il titolo).
+      Se l'hai comprato in più volte la data è una media.${h.out ? ` ${h.out} ${h.out === 1 ? 'titolo' : 'titoli'} senza storico esclusi.` : ''} I titoli venduti non ci sono.</p>`;
+};
+const signedPct = (v, inv) => `<span class="${v >= inv ? 'in' : 'out'}">${v >= inv ? '+' : '−'}${euro0(Math.abs(v - inv))} (${pct1(Math.abs(v / inv - 1))})</span>`;
+function drawHistory(el, ctx) {
+  const h = history(ctx), cv = $('[data-real]', el);
+  if (!h || !cv) return;
+  chart(cv, {
+    type: 'line',
+    data: { labels: h.s.map(x => weekLabel(x.week)), datasets: [
+      { label: 'Tuo', data: h.s.map(x => x.cents / 100), borderColor: css('--primary'), tension: 0 },
+      { label: 'MSCI World', data: h.bench.map(x => x.cents / 100), borderColor: css('--muted'), borderDash: [4, 3], tension: 0 },
+      { label: 'Versato', data: h.s.map(x => x.invested / 100), borderColor: '#aab6c6', stepped: true }] },
+    options: { plugins: { legend: { display: true, labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: x => ` ${x.dataset.label}: ${euro0(x.parsed.y * 100)}` } } },
+      interaction: { mode: 'index', intersect: false }, scales: { x: { display: false } } },
+  });
+}
 function drawCompare(el, ctx) {
   const c = compare(ctx), cv = $('[data-compare]', el);
   if (!c || !cv) return;
@@ -80,8 +114,11 @@ export function html(ctx) {
   return `
     <a class="card item" href="#investimenti?t=esposizione"><span class="dot ${warn !== 0 ? 'warn' : 'ok'}" aria-hidden="true"></span>
       <span class="grow">Diagnosi: ${!checks ? 'servono le schede nuove' : warn ? `${warn} ${warn === 1 ? 'avviso' : 'avvisi'}` : 'portafoglio omogeneo'}</span><span class="muted">Esposizione →</span></a>
-    ${title('Variazioni', 'variazioni', '<span class="muted">portafoglio di oggi</span>')}
+    ${title('Variazioni', 'variazioni', '<span class="muted">stima dai prezzi di carico</span>')}
     <div class="card">${changesBody(ctx)}</div>
+
+    ${title('Dal primo acquisto', 'storia', '<span class="muted">stima</span>')}
+    <div class="card">${historyBody(ctx)}</div>
 
     ${title('Confronto con MSCI World', 'confronto')}
     <div class="card"><div class="pills" style="margin:0 0 6px">${[1, 3, 5].map(y => `<button data-years="${y}" class="${y === years ? 'on' : ''}">${y} ${y === 1 ? 'anno' : 'anni'}</button>`).join('')}</div>
@@ -113,6 +150,7 @@ export function html(ctx) {
 export function bind(el, ctx) {
   const { risk, stats, P, snaps } = ctx;
   drawCompare(el, ctx);
+  drawHistory(el, ctx);
   if (snaps.length > 1) chart($('[data-history]', el), {
     type: 'line',
     data: { labels: snaps.map(s => dateIt(s.date)), datasets: [

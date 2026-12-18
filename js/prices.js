@@ -26,7 +26,7 @@ export async function loadMarket(positions, inst) {
     const e = live && toEur(live.price, live.ccy);
     if (e) price[p.isin] = e;
     if (hist) weekly[p.isin] = toWeekly(hist, eurusd);
-    if (live?.d) daily[p.isin] = toDaily(live); // il giornaliero dal simbolo quotato: è quello che si muove oggi
+    if (hist?.d) daily[p.isin] = toDaily(hist); // come il settimanale: va bene un altro listino, conta il rapporto con l'ultimo prezzo
   }));
   return { price, weekly, bench, daily, benchDaily };
 }

@@ -295,17 +295,50 @@ export function periodStats(series, weeks) {
   return { base: s.map(x => ({ week: x.week, v: (x.cents / first) * 100 })), cagr: (last / first) ** (52 / (s.length - 1)) - 1, ...riskStats(s.map(x => x.cents)) };
 }
 
-// Variazione del portafoglio di oggi dal giorno `since`: ogni titolo dall'ultima chiusura <= since alla sua ultima.
-// daily: {isin: Map giorno → €}. Titoli senza dati così vecchi restano fermi; null se nessuno li ha.
-export function changeSince(positions, daily, since) {
-  let now = 0, then = 0, seen = false;
-  for (const p of positions) {
-    const h = [...(daily[p.isin] || [])], base = h.findLast(([k]) => k <= since)?.[1];
-    seen ||= base != null;
-    now += p.valueCents;
-    then += base ? (p.valueCents * base) / h.at(-1)[1] : p.valueCents;
+// Settimana stimata dell'acquisto: quando il prezzo era vicino al prezzo di carico medio (entro 2%: la settimana di mezzo; se mai, la più vicina).
+// weekly: Map settimana → € (anche di un altro listino dello stesso indice: conta solo il rapporto con l'ultimo prezzo).
+// shortcut: un solo acquisto per titolo al prezzo medio; con l'elenco delle operazioni della banca sarebbe esatto.
+export function buyWeek(p, weekly) {
+  const h = [...weekly], last = h.at(-1)?.[1], r = p.costCents / p.valueCents;
+  if (!last || !r) return null;
+  const d = h.map(([k, c]) => [k, Math.abs(c / last / r - 1)]), near = d.filter(x => x[1] <= 0.02);
+  return near.length ? near[near.length >> 1][0] : d.reduce((a, x) => (x[1] < a[1] ? x : a))[0];
+}
+
+// Portafoglio ricostruito: ogni titolo entra dalla chiave from[isin] con tutte le quote, pagate al prezzo di carico.
+// prices: {isin: Map chiave → €}. → [{week, cents, invested, idx}]; idx = rendimento composto che non conta i versamenti.
+export function realSeries(positions, prices, from) {
+  const P = positions.filter(p => prices[p.isin]?.size && from[p.isin] != null).map(p => ({ p, h: prices[p.isin], last: [...prices[p.isin].values()].at(-1) }));
+  const keys = [...new Set(P.flatMap(x => [...x.h.keys()]))].sort((a, b) => a - b);
+  const px = {}, val = held => held.reduce((a, x) => a + (x.p.valueCents * px[x.p.isin]) / x.last, 0), out = [];
+  let idx = 1, prev = null;
+  for (const k of keys) {
+    for (const x of P) if (x.h.has(k)) px[x.p.isin] = x.h.get(k);
+    if (prev) idx *= val(prev.held) / prev.cents; // solo i titoli che c'erano già: i nuovi acquisti non sono rendimento
+    const held = P.filter(x => from[x.p.isin] <= k && px[x.p.isin]);
+    if (!held.length) continue;
+    prev = { held, cents: val(held) };
+    out.push({ week: k, cents: prev.cents, invested: held.reduce((a, x) => a + x.p.costCents, 0), idx });
   }
-  return seen ? { pct: now / then - 1, cents: Math.round(now - then) } : null;
+  return out;
+}
+
+// Variazione dall'ultimo punto con chiave <= `since` all'ultimo: % senza i versamenti, euro guadagnati (versamenti tolti). null se la serie non arriva così indietro.
+export function realChange(series, since) {
+  const b = series.findLast(x => x.week <= since), l = series.at(-1);
+  return b && b !== l ? { pct: l.idx / b.idx - 1, cents: Math.round(l.cents - b.cents - (l.invested - b.invested)) } : null;
+}
+// Un indice (Map chiave → €) come serie per realChange.
+export const indexSeries = m => [...m].map(([week, c]) => ({ week, cents: c, invested: 0, idx: c }));
+
+// Gli stessi versamenti della serie ricostruita, messi nell'indice (Map chiave → €) le stesse settimane.
+export function sameFlows(series, bench) {
+  let units = 0, inv = 0, b;
+  return series.map(s => {
+    b = bench.get(s.week) ?? b;
+    if (b) { units += (s.invested - inv) / b; inv = s.invested; }
+    return { week: s.week, cents: b ? units * b : null };
+  });
 }
 
 // Portafoglio [{week, cents}] e benchmark (Map settimana → €) sulle sole settimane in comune.

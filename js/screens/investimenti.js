@@ -58,6 +58,7 @@ route('investimenti', (el, q) => {
     unit: Object.fromEntries(P.map(p => [p.isin, Math.round(p.valueCents / p.qty)])), // prezzo di una quota in centesimi
     nameOf: isin => inst[isin]?.name || P.find(p => p.isin === isin)?.name || isin,
     stats: risk && I.riskStats(risk.series.map(s => s.cents)),
+    buy: Object.fromEntries(P.filter(p => market?.weekly[p.isin]?.size).map(p => [p.isin, I.buyWeek(p, market.weekly[p.isin])])), // settimana stimata dell'acquisto
     resetMarket: () => { market = null; },
   };
   const [tab, , mod] = TABS.find(t => t[0] === q.get('t')) || TABS[0];
